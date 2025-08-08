@@ -1,0 +1,81 @@
+{
+  "name": "default",
+  "description": null,
+  "nodes": [
+    {
+      "id": "5z1wjar8",
+      "type": "agent",
+      "position": {
+        "x": -355.33967345526094,
+        "y": -238.58210749905237
+      },
+      "data": {
+        "id": "5z1wjar8",
+        "label": "Trigger",
+        "type": "Trigger",
+        "typeId": "trigger",
+        "emoji": "🟢",
+        "flowName": "default",
+        "config": {}
+      }
+    },
+    {
+      "id": "ko92mduq",
+      "type": "agent",
+      "position": {
+        "x": -57.45452340146937,
+        "y": -158.41781163966866
+      },
+      "data": {
+        "id": "ko92mduq",
+        "label": "Requirement Intake",
+        "type": "Requirement Intake",
+        "typeId": "requirement",
+        "emoji": "📝",
+        "flowName": "Product manager",
+        "config": {
+          "prompt": "Please create Periodic KYC System"
+        }
+      }
+    },
+    {
+      "id": "ptw53g7g",
+      "type": "agent",
+      "position": {
+        "x": -95.95347332113832,
+        "y": 54.876493478476036
+      },
+      "data": {
+        "id": "ptw53g7g",
+        "label": "High-Level Design",
+        "type": "High-Level Design",
+        "typeId": "hld",
+        "emoji": "🧱",
+        "flowName": "Lead",
+        "config": {
+          "prompt": "Please create high level design document as per given requirement"
+        }
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "5z1wjar8-out>ko92mduq",
+      "source": "5z1wjar8",
+      "target": "ko92mduq",
+      "label": null,
+      "sourceHandle": null,
+      "targetHandle": null,
+      "data": {}
+    },
+    {
+      "id": "ko92mduq-out>ptw53g7g",
+      "source": "ko92mduq",
+      "target": "ptw53g7g",
+      "label": null,
+      "sourceHandle": null,
+      "targetHandle": null,
+      "data": {}
+    }
+  ]
+}

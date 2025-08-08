@@ -1,0 +1,77 @@
+{
+  "name": "demo",
+  "description": null,
+  "nodes": [
+    {
+      "id": "8hch9bki",
+      "type": "agent",
+      "position": {
+        "x": 106.5,
+        "y": 186.5
+      },
+      "data": {
+        "id": "8hch9bki",
+        "label": "Trigger",
+        "type": "Trigger",
+        "typeId": "trigger",
+        "emoji": "🟢",
+        "flowName": "default",
+        "config": {}
+      }
+    },
+    {
+      "id": "m7on2aey",
+      "type": "agent",
+      "position": {
+        "x": 70.0,
+        "y": 305.0
+      },
+      "data": {
+        "id": "m7on2aey",
+        "label": "High-Level Design",
+        "type": "High-Level Design",
+        "typeId": "hld",
+        "emoji": "🧱",
+        "flowName": "default",
+        "config": {}
+      }
+    },
+    {
+      "id": "9o826roa",
+      "type": "agent",
+      "position": {
+        "x": 63.0,
+        "y": 431.0
+      },
+      "data": {
+        "id": "9o826roa",
+        "label": "Low-Level Design",
+        "type": "Low-Level Design",
+        "typeId": "lld",
+        "emoji": "📐",
+        "flowName": "default",
+        "config": {}
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "8hch9bki-out>m7on2aey",
+      "source": "8hch9bki",
+      "target": "m7on2aey",
+      "label": null,
+      "sourceHandle": null,
+      "targetHandle": null,
+      "data": {}
+    },
+    {
+      "id": "m7on2aey-out>9o826roa",
+      "source": "m7on2aey",
+      "target": "9o826roa",
+      "label": null,
+      "sourceHandle": null,
+      "targetHandle": null,
+      "data": {}
+    }
+  ]
+}

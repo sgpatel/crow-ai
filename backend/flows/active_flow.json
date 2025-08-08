@@ -1,0 +1,265 @@
+{
+  "nodes": [
+    {
+      "id": "n1",
+      "type": "agent",
+      "data": {
+        "id": "n1",
+        "label": "Trigger",
+        "typeId": "trigger",
+        "flowName": "default",
+        "config": {}
+      }
+    },
+    {
+      "id": "n2",
+      "type": "agent",
+      "data": {
+        "id": "n2",
+        "label": "Requirement Intake",
+        "typeId": "requirement",
+        "flowName": "default",
+        "config": {}
+      }
+    },
+    {
+      "id": "n3",
+      "type": "agent",
+      "data": {
+        "id": "n3",
+        "label": "High-Level Design",
+        "typeId": "hld",
+        "flowName": "default",
+        "config": {}
+      }
+    },
+    {
+      "id": "n4",
+      "type": "agent",
+      "data": {
+        "id": "n4",
+        "label": "Low-Level Design",
+        "typeId": "lld",
+        "flowName": "default",
+        "config": {}
+      }
+    },
+    {
+      "id": "n5",
+      "type": "agent",
+      "data": {
+        "id": "n5",
+        "label": "Coding",
+        "typeId": "coding",
+        "flowName": "default",
+        "config": {}
+      }
+    },
+    {
+      "id": "n6",
+      "type": "agent",
+      "data": {
+        "id": "n6",
+        "label": "JUnit Writer",
+        "typeId": "junit",
+        "flowName": "default",
+        "config": {}
+      }
+    },
+    {
+      "id": "n7",
+      "type": "agent",
+      "data": {
+        "id": "n7",
+        "label": "QA Automation",
+        "typeId": "qa",
+        "flowName": "default",
+        "config": {}
+      }
+    },
+    {
+      "id": "n8",
+      "type": "agent",
+      "data": {
+        "id": "n8",
+        "label": "Condition: QA pass?",
+        "typeId": "condition",
+        "flowName": "default",
+        "config": {
+          "expr": "ctx.get('qa',{}).get('qa',{}).get('passed',0) > 40"
+        }
+      }
+    },
+    {
+      "id": "n9",
+      "type": "agent",
+      "data": {
+        "id": "n9",
+        "label": "Feature Review",
+        "typeId": "review",
+        "flowName": "default",
+        "config": {}
+      }
+    },
+    {
+      "id": "n10",
+      "type": "agent",
+      "data": {
+        "id": "n10",
+        "label": "HTTP Notify",
+        "typeId": "http",
+        "flowName": "default",
+        "config": {
+          "method": "GET",
+          "url": "https://httpbin.org/status/200"
+        }
+      }
+    },
+    {
+      "id": "n11",
+      "type": "agent",
+      "data": {
+        "id": "n11",
+        "label": "MCP Write ctx",
+        "typeId": "mcp_write",
+        "flowName": "default",
+        "config": {
+          "sessionId": "demo",
+          "key": "lastOutput",
+          "value": {
+            "note": "from flow"
+          }
+        }
+      }
+    },
+    {
+      "id": "n12",
+      "type": "agent",
+      "data": {
+        "id": "n12",
+        "label": "Vector Upsert",
+        "typeId": "vector_upsert",
+        "flowName": "default",
+        "config": {
+          "id": "req-spec",
+          "text": "User service with CRUD endpoints"
+        }
+      }
+    },
+    {
+      "id": "n13",
+      "type": "agent",
+      "data": {
+        "id": "n13",
+        "label": "Vector Query",
+        "typeId": "vector_query",
+        "flowName": "default",
+        "config": {
+          "text": "CRUD service",
+          "topK": 3
+        }
+      }
+    },
+    {
+      "id": "n14",
+      "type": "agent",
+      "data": {
+        "id": "n14",
+        "label": "ACP Send to reviewer",
+        "typeId": "acp_send",
+        "flowName": "default",
+        "config": {
+          "to": "reviewer"
+        }
+      }
+    },
+    {
+      "id": "n15",
+      "type": "agent",
+      "data": {
+        "id": "n15",
+        "label": "ACP Receive inbox",
+        "typeId": "acp_recv",
+        "flowName": "default",
+        "config": {
+          "agentId": "reviewer",
+          "max": 5
+        }
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "source": "n1",
+      "target": "n2"
+    },
+    {
+      "id": "e2",
+      "source": "n2",
+      "target": "n3"
+    },
+    {
+      "id": "e3",
+      "source": "n3",
+      "target": "n4"
+    },
+    {
+      "id": "e4",
+      "source": "n4",
+      "target": "n5"
+    },
+    {
+      "id": "e5",
+      "source": "n5",
+      "target": "n6"
+    },
+    {
+      "id": "e6",
+      "source": "n6",
+      "target": "n7"
+    },
+    {
+      "id": "e7",
+      "source": "n7",
+      "target": "n8"
+    },
+    {
+      "id": "e8",
+      "source": "n8",
+      "target": "n9",
+      "label": "true"
+    },
+    {
+      "id": "e9",
+      "source": "n8",
+      "target": "n10",
+      "label": "false"
+    },
+    {
+      "id": "e10",
+      "source": "n9",
+      "target": "n11"
+    },
+    {
+      "id": "e11",
+      "source": "n11",
+      "target": "n12"
+    },
+    {
+      "id": "e12",
+      "source": "n12",
+      "target": "n13"
+    },
+    {
+      "id": "e13",
+      "source": "n13",
+      "target": "n14"
+    },
+    {
+      "id": "e14",
+      "source": "n14",
+      "target": "n15"
+    }
+  ]
+}

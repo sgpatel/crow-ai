@@ -1,0 +1,84 @@
+:root {
+  --bg: #0f1220;
+  --panel: #151a2d;
+  --muted: #9ba3b4;
+  --text: #e6e6e6;
+  --accent: #6ee7ff;
+  --ok: #22c55e;
+  --warn: #f59e0b;
+  --err: #ef4444;
+  --grid: #1e243b;
+}
+
+body { background: var(--bg); color: var(--text); font-family: Inter, system-ui, Arial, sans-serif; }
+
+.app-shell {
+  display: grid; height: 100vh; grid-template-columns: 280px 1fr 360px; grid-template-rows: 56px 1fr 240px;
+  grid-template-areas:
+    "left center right"
+    "left center right"
+    "left center right";
+}
+
+.left { grid-area: left; background: var(--panel); border-right: 1px solid #232947; padding: 12px; overflow: auto; }
+.center { grid-area: center; display: grid; grid-template-rows: 56px 1fr 240px; grid-template-areas:
+  "toolbar" "canvas" "logs"; }
+.right { grid-area: right; background: var(--panel); border-left: 1px solid #232947; padding: 12px; overflow: auto; }
+
+.brand { display: flex; gap: 12px; align-items: center; padding: 8px 4px 16px; border-bottom: 1px dashed #2b3256; margin-bottom: 8px; }
+.brand .title { font-weight: 700; }
+.brand .subtitle { color: var(--muted); font-size: 12px; }
+
+.toolbar { grid-area: toolbar; display:flex; align-items:center; gap:8px; padding: 8px 12px; border-bottom:1px solid #232947; background:#0d1122; position: sticky; top:0; z-index:10;}
+.toolbar button, .toolbar select {
+  background:#1a2040; border:1px solid #2a3160; color:var(--text); padding:6px 10px; border-radius:8px; cursor:pointer;
+}
+.toolbar button:hover { border-color:#3b4587; }
+.toolbar .spacer { flex:1; }
+
+.canvas-wrap { grid-area: canvas; position: relative; }
+.canvas-wrap > div > button { background:#1a2040; border:1px solid #2a3160; color:var(--text); padding:4px 8px; border-radius:6px; cursor:pointer; font-size:12px; }
+.canvas-wrap > div > button:hover { border-color:#3b4587; }
+.logs { grid-area: logs; background:#0c1020; border-top:1px solid #232947; overflow:auto; }
+
+.section-title { font-size:12px; color:var(--muted); margin:10px 0 6px; text-transform: uppercase; letter-spacing: .06em; }
+
+.palette .item {
+  border:1px solid #2a3160; background:#101632; padding:10px; border-radius:10px; margin-bottom:8px; cursor:grab;
+}
+.palette .item .name { font-weight:600; }
+.palette .item .desc { color:var(--muted); font-size:12px; }
+
+.props .row { margin-bottom: 8px; }
+.props input, .props textarea, .props select {
+  width:100%; background:#0c1024; border:1px solid #2a3160; color:var(--text); padding:8px; border-radius:8px;
+}
+
+.log-row { display:grid; grid-template-columns: 160px 160px 160px 1fr 96px; gap:8px; padding:8px 12px; border-bottom:1px solid #182046; }
+.log-row .status.ok { color: var(--ok); }
+.log-row .status.err { color: var(--err); }
+.log-row .status.warn { color: var(--warn); }
+.log-row .msg { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.log-details { background:#0a0f1f; padding:10px 18px; border-top:1px dashed #223; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; }
+
+.node-card { background:#0f1533; border:1px solid #2a3160; border-radius:12px; padding:8px 10px; color:var(--text); min-width: 230px; }
+.node-card .header { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px; }
+.node-card .title { font-weight:700; }
+.node-card .meta { color:var(--muted); font-size:11px; }
+.node-card .actions button {
+  background:#12183a; border:1px solid #2a3160; color:var(--text); padding:4px 8px; border-radius:8px; cursor:pointer; font-size:12px;
+}
+.node-card .actions button:hover { border-color:#4450aa; }
+.node-card .actions button { margin-left:4px; }
+
+.badge { font-size:11px; border:1px solid #2a3160; background:#0d1330; padding:2px 6px; border-radius:999px; color:var(--muted); }
+.status-dot { width:8px; height:8px; border-radius:50%; display:inline-block; margin-right:6px; }
+.dot-idle { background:#475569; }
+.dot-run { background:#60a5fa; }
+.dot-ok { background:#22c55e; }
+.dot-err { background:#ef4444; }
+.brand .title { font-size: 18px; letter-spacing:.3px; }
+.brand span { font-size: 24px; }
+.node-card { box-shadow: 0 6px 20px rgba(0,0,0,.25); }
+.node-card .title { font-size: 14px; }
+.toolbar button { font-weight:600; }
