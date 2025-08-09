@@ -1,0 +1,147 @@
+{
+  "name": "softwareWriter",
+  "description": null,
+  "nodes": [
+    {
+      "id": "qykcedxz",
+      "type": "agent",
+      "position": {
+        "x": -580.5358030077862,
+        "y": -2026.1289307222517
+      },
+      "data": {
+        "id": "qykcedxz",
+        "label": "Requirement Intake",
+        "type": "Requirement Intake",
+        "typeId": "requirement",
+        "emoji": "📝",
+        "flowName": "Requirement",
+        "config": {
+          "prompt": "Create an AI agent with web search features",
+          "code": ""
+        }
+      }
+    },
+    {
+      "id": "7d9q72ps",
+      "type": "agent",
+      "position": {
+        "x": -572.1976010618014,
+        "y": -1622.3712912548065
+      },
+      "data": {
+        "id": "7d9q72ps",
+        "label": "High-Level Design",
+        "type": "High-Level Design",
+        "typeId": "hld",
+        "emoji": "🧱",
+        "flowName": "default",
+        "config": {
+          "prompt": "Produce a concise high-level architecture outlining main components and interactions."
+        }
+      }
+    },
+    {
+      "id": "55qp1e2r",
+      "type": "agent",
+      "position": {
+        "x": -646.2615415323761,
+        "y": -1802.4943542413816
+      },
+      "data": {
+        "id": "55qp1e2r",
+        "label": "LLM",
+        "type": "LLM",
+        "typeId": "llm",
+        "emoji": "🧠",
+        "flowName": "ReqLLM",
+        "config": {
+          "model": "gemma3n:e4b",
+          "system": "You are helpful assistant.",
+          "prompt": "Based on {requirement.summary}, draft a high-level architecture proposal.",
+          "temperature": "0.1",
+          "provider": "ollama"
+        }
+      }
+    },
+    {
+      "id": "yc0tb3g3",
+      "type": "agent",
+      "position": {
+        "x": -659.6756416083792,
+        "y": -1506.4953874935593
+      },
+      "data": {
+        "id": "yc0tb3g3",
+        "label": "LLM",
+        "type": "LLM",
+        "typeId": "llm",
+        "emoji": "🧠",
+        "flowName": "DesignLLM",
+        "config": {
+          "provider": "openai",
+          "model": "gemma3n:e4b",
+          "system": "You are an helpful assistant.",
+          "prompt": "From {hld.summary}, propose module responsibilities and interfaces."
+        }
+      }
+    },
+    {
+      "id": "shbdr5ee",
+      "type": "agent",
+      "position": {
+        "x": -618.1033923665527,
+        "y": -1334.0928244612796
+      },
+      "data": {
+        "id": "shbdr5ee",
+        "label": "Coding",
+        "type": "Coding",
+        "typeId": "coding",
+        "emoji": "💻",
+        "flowName": "CodingAgent",
+        "config": {
+          "prompt": "Implement code according to provided low-level design and requirements."
+        }
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "qykcedxz-out>55qp1e2r",
+      "source": "qykcedxz",
+      "target": "55qp1e2r",
+      "label": null,
+      "sourceHandle": null,
+      "targetHandle": null,
+      "data": {}
+    },
+    {
+      "id": "55qp1e2r-out>7d9q72ps",
+      "source": "55qp1e2r",
+      "target": "7d9q72ps",
+      "label": null,
+      "sourceHandle": null,
+      "targetHandle": null,
+      "data": {}
+    },
+    {
+      "id": "7d9q72ps-out>yc0tb3g3",
+      "source": "7d9q72ps",
+      "target": "yc0tb3g3",
+      "label": null,
+      "sourceHandle": null,
+      "targetHandle": null,
+      "data": {}
+    },
+    {
+      "id": "yc0tb3g3-out>shbdr5ee",
+      "source": "yc0tb3g3",
+      "target": "shbdr5ee",
+      "label": null,
+      "sourceHandle": null,
+      "targetHandle": null,
+      "data": {}
+    }
+  ]
+}

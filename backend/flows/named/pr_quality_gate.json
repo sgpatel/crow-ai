@@ -1,0 +1,23 @@
+{
+  "name": "pr_quality_gate",
+  "description": "Quality gate for pull request: run tests, static analysis, coverage decision.",
+  "nodes": [
+    {"id":"t_start","type":"agent","position":{"x":100,"y":80},"data":{"id":"t_start","label":"Trigger","type":"Trigger","typeId":"trigger","emoji":"🟢","flowName":"pr","config":{}}},
+    {"id":"t_test","type":"agent","position":{"x":360,"y":40},"data":{"id":"t_test","label":"JUnit Writer","type":"JUnit Writer","typeId":"junit","emoji":"🧪","flowName":"pr","config":{}}},
+    {"id":"t_qa","type":"agent","position":{"x":360,"y":140},"data":{"id":"t_qa","label":"QA Automation","type":"QA Automation","typeId":"qa","emoji":"🤖","flowName":"pr","config":{}}},
+    {"id":"t_branch","type":"agent","position":{"x":620,"y":90},"data":{"id":"t_branch","label":"Branching","type":"Branching","typeId":"branching","emoji":"🌿","flowName":"pr","config":{}}},
+    {"id":"t_review","type":"agent","position":{"x":880,"y":40},"data":{"id":"t_review","label":"Feature Review","type":"Feature Review","typeId":"review","emoji":"🔎","flowName":"pr","config":{}}},
+    {"id":"t_fix","type":"agent","position":{"x":880,"y":160},"data":{"id":"t_fix","label":"Coding","type":"Coding","typeId":"coding","emoji":"💻","flowName":"pr","config":{"prompt":"Apply fixes from failed checks."}}},
+    {"id":"t_done","type":"agent","position":{"x":1140,"y":90},"data":{"id":"t_done","label":"QA Automation","type":"QA Automation","typeId":"qa","emoji":"🤖","flowName":"pr","config":{}}}
+  ],
+  "edges": [
+    {"id":"p1","source":"t_start","target":"t_test"},
+    {"id":"p2","source":"t_start","target":"t_qa"},
+    {"id":"p3","source":"t_test","target":"t_branch"},
+    {"id":"p4","source":"t_qa","target":"t_branch"},
+    {"id":"p5","source":"t_branch","target":"t_review","label":"true"},
+    {"id":"p6","source":"t_branch","target":"t_fix","label":"false"},
+    {"id":"p7","source":"t_fix","target":"t_done"},
+    {"id":"p8","source":"t_review","target":"t_done"}
+  ]
+}

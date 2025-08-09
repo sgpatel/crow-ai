@@ -1,0 +1,20 @@
+{
+  "name": "acp_collab",
+  "description": "Agent collaboration using ACP send/receive with vector context and review.",
+  "nodes": [
+    {"id":"a_trig","type":"agent","position":{"x":100,"y":80},"data":{"id":"a_trig","label":"Trigger","type":"Trigger","typeId":"trigger","emoji":"🟢","flowName":"acp","config":{}}},
+    {"id":"a_up","type":"agent","position":{"x":360,"y":40},"data":{"id":"a_up","label":"Vector Upsert","type":"Vector Upsert","typeId":"vector_upsert","emoji":"🧩","flowName":"acp","config":{"id":"doc-collab","text":"Collaboration guidelines and expectations."}}},
+    {"id":"a_query","type":"agent","position":{"x":360,"y":160},"data":{"id":"a_query","label":"Vector Query","type":"Vector Query","typeId":"vector_query","emoji":"🧭","flowName":"acp","config":{"text":"collaboration guidelines"}}},
+    {"id":"a_send","type":"agent","position":{"x":620,"y":100},"data":{"id":"a_send","label":"ACP Send","type":"ACP Send","typeId":"acp_send","emoji":"📤","flowName":"acp","config":{"to":"reviewer"}}},
+    {"id":"a_recv","type":"agent","position":{"x":880,"y":100},"data":{"id":"a_recv","label":"ACP Receive","type":"ACP Receive","typeId":"acp_recv","emoji":"📥","flowName":"acp","config":{"agentId":"reviewer","max":10}}},
+    {"id":"a_review","type":"agent","position":{"x":1140,"y":100},"data":{"id":"a_review","label":"Feature Review","type":"Feature Review","typeId":"review","emoji":"🔎","flowName":"acp","config":{}}}
+  ],
+  "edges": [
+    {"id":"a1","source":"a_trig","target":"a_up"},
+    {"id":"a2","source":"a_trig","target":"a_query"},
+    {"id":"a3","source":"a_up","target":"a_send"},
+    {"id":"a4","source":"a_query","target":"a_send"},
+    {"id":"a5","source":"a_send","target":"a_recv"},
+    {"id":"a6","source":"a_recv","target":"a_review"}
+  ]
+}

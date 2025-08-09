@@ -1,0 +1,252 @@
+{
+  "name": "Hotel Booking Flow",
+  "description": "Complete hotel booking workflow with budget-based search, customer selection, booking confirmation, and payment processing",
+  "nodes": [
+    {
+      "id": "trigger-1",
+      "type": "input",
+      "position": {
+        "x": 100.0,
+        "y": 100.0
+      },
+      "data": {
+        "id": "trigger-1",
+        "label": "Hotel Request",
+        "type": null,
+        "typeId": "trigger",
+        "emoji": null,
+        "flowName": "default",
+        "config": {
+          "triggerType": "manual",
+          "description": "Customer hotel booking request with destination, dates, budget, and preferences"
+        }
+      }
+    },
+    {
+      "id": "llm-hotel-request-parser",
+      "type": "default",
+      "position": {
+        "x": 300.0,
+        "y": 100.0
+      },
+      "data": {
+        "id": "llm-hotel-request-parser",
+        "label": "Hotel Request Parser",
+        "type": null,
+        "typeId": "llm",
+        "emoji": null,
+        "flowName": "default",
+        "config": {
+          "provider": "ollama",
+          "model": "gemma3n:e4b",
+          "system": "You are a hotel booking request parser. Extract and structure customer hotel preferences from their request. Parse: destination, check-in date, check-out date, number of guests, room type preference, budget range, amenities needed (wifi, pool, gym, breakfast, etc.), and any special requirements. Format the response as structured JSON with clear categories.",
+          "prompt": "Parse this hotel booking request: {input}\n\nExtract and format as JSON:\n{\n  \"destination\": \"city, country\",\n  \"check_in_date\": \"YYYY-MM-DD\",\n  \"check_out_date\": \"YYYY-MM-DD\",\n  \"guests\": number,\n  \"rooms\": number,\n  \"budget_min\": number,\n  \"budget_max\": number,\n  \"room_type\": \"standard/deluxe/suite\",\n  \"amenities\": [\"wifi\", \"pool\", \"gym\", \"breakfast\"],\n  \"special_requests\": \"any special needs\"\n}",
+          "temperature": 0.3
+        }
+      }
+    },
+    {
+      "id": "llm-hotel-search-agent",
+      "type": "default",
+      "position": {
+        "x": 500.0,
+        "y": 100.0
+      },
+      "data": {
+        "id": "llm-hotel-search-agent",
+        "label": "Hotel Search Agent",
+        "type": null,
+        "typeId": "llm",
+        "emoji": null,
+        "flowName": "default",
+        "config": {
+          "provider": "ollama",
+          "model": "gemma3n:e4b",
+          "system": "You are a hotel search specialist. Based on the customer's requirements, search and find available hotels that match their criteria. Consider: location proximity, price range, amenities, guest ratings, room availability for specified dates.",
+          "prompt": "Find hotels for: {llm-hotel-request-parser}\n\nSearch for hotels in {destination} for {guests} guests from {check_in_date} to {check_out_date} with budget ${budget_min}-${budget_max} per night.\n\nProvide 3-5 hotel options with:\n- Hotel name and location\n- Price per night and total cost\n- Star rating (1-5)\n- Key amenities matching preferences\n- Room type and availability\n- Guest review score\n- Cancellation policy\n- Distance from city center/airport\n\nRank options by best value within budget.",
+          "temperature": 0.2
+        }
+      }
+    },
+    {
+      "id": "llm-hotel-options-presenter",
+      "type": "default",
+      "position": {
+        "x": 700.0,
+        "y": 100.0
+      },
+      "data": {
+        "id": "llm-hotel-options-presenter",
+        "label": "Hotel Options Presenter",
+        "type": null,
+        "typeId": "llm",
+        "emoji": null,
+        "flowName": "default",
+        "config": {
+          "provider": "ollama",
+          "model": "gemma3n:e4b",
+          "system": "You are a hotel options presenter. Take the found hotel options and present them to the customer in an appealing, easy-to-compare format.",
+          "prompt": "Present these hotel options to the customer: {llm-hotel-search-agent}\n\nCreate an engaging presentation:\n\n🏨 **HOTEL OPTIONS FOR YOUR STAY**\n\nBased on your requirements: {llm-hotel-request-parser}\n\n[For each hotel create an attractive summary with:]\n- Hotel name with star rating ⭐\n- 📍 Location and distance\n- 💰 Price per night and total cost\n- 🏊‍♂️ Key amenities\n- 📊 Guest rating\n- 📋 Room type and features\n- ❌ Cancellation policy\n\n**Which hotel would you like to book?**\n\nPlease let me know your choice and I'll proceed with the reservation!",
+          "temperature": 0.4
+        }
+      }
+    },
+    {
+      "id": "llm-customer-selection-handler",
+      "type": "default",
+      "position": {
+        "x": 900.0,
+        "y": 100.0
+      },
+      "data": {
+        "id": "llm-customer-selection-handler",
+        "label": "Customer Selection Handler",
+        "type": null,
+        "typeId": "llm",
+        "emoji": null,
+        "flowName": "default",
+        "config": {
+          "provider": "ollama",
+          "model": "gemma3n:e4b",
+          "system": "You are a customer selection handler. Process the customer's hotel choice and gather any additional requirements or modifications.",
+          "prompt": "Customer selection and requirements: {input}\nAvailable options: {llm-hotel-options-presenter}\n\nProcess the customer's choice:\n\n1. **CONFIRM SELECTION:**\n   - Which hotel did they choose?\n   - Verify all details match their requirements\n\n2. **GATHER ADDITIONAL INFO:**\n   - Guest names for reservation\n   - Special requests (early check-in, high floor, etc.)\n   - Dietary requirements for breakfast\n   - Accessibility needs\n\n3. **BOOKING SUMMARY:**\n   - Selected hotel details\n   - Dates and duration\n   - Number of guests and rooms\n   - Total cost breakdown\n   - Terms and conditions\n\n4. **CONFIRMATION:**\n   Ask for final confirmation before proceeding to booking.\n\nIs everything correct? Ready to proceed with reservation?",
+          "temperature": 0.3
+        }
+      }
+    },
+    {
+      "id": "llm-hotel-booking-agent",
+      "type": "default",
+      "position": {
+        "x": 1100.0,
+        "y": 100.0
+      },
+      "data": {
+        "id": "llm-hotel-booking-agent",
+        "label": "Hotel Booking Agent",
+        "type": null,
+        "typeId": "llm",
+        "emoji": null,
+        "flowName": "default",
+        "config": {
+          "provider": "ollama",
+          "model": "gemma3n:e4b",
+          "system": "You are a hotel booking specialist. Execute the actual hotel reservation based on confirmed customer selection.",
+          "prompt": "Execute hotel booking: {llm-customer-selection-handler}\n\n**BOOKING EXECUTION:**\n\n✅ **RESERVATION CONFIRMED**\nBooking Reference: HTL-{booking_id}-{random_4_digits}\n\n📋 **BOOKING DETAILS:**\n- Hotel: [Selected hotel name]\n- Address: [Hotel address]\n- Check-in: {check_in_date} at 3:00 PM\n- Check-out: {check_out_date} at 11:00 AM\n- Guests: {guests} persons\n- Room type: [Selected room type]\n- Rate: $[X] per night\n- Total: $[Total cost] (including taxes)\n\n🏨 **HOTEL INFORMATION:**\n- Contact: [Hotel phone and email]\n- Amenities: [Available facilities]\n- WiFi: Complimentary\n- Parking: [Available/Paid]\n- Breakfast: [Included/Available]\n\n📞 **IMPORTANT CONTACTS:**\n- Hotel Direct: [Phone]\n- Reservation Desk: [Phone]\n- Concierge: [Phone]\n\n**Special requests noted:** [Any special requirements]\n\n✅ Reservation is confirmed and secured!",
+          "temperature": 0.1
+        }
+      }
+    },
+    {
+      "id": "llm-payment-processing-agent",
+      "type": "default",
+      "position": {
+        "x": 1300.0,
+        "y": 100.0
+      },
+      "data": {
+        "id": "llm-payment-processing-agent",
+        "label": "Payment Processing Agent",
+        "type": null,
+        "typeId": "llm",
+        "emoji": null,
+        "flowName": "default",
+        "config": {
+          "provider": "ollama",
+          "model": "gemma3n:e4b",
+          "system": "You are a secure payment processing agent. Handle the financial transaction for the hotel booking.",
+          "prompt": "Process payment for booking: {llm-hotel-booking-agent}\n\n💳 **PAYMENT PROCESSING**\n\n📊 **COST BREAKDOWN:**\n- Room rate: $[X] × [nights] nights = $[subtotal]\n- Taxes and fees: $[tax_amount]\n- **Total Amount: $[final_total]**\n\n💳 **PAYMENT METHODS ACCEPTED:**\n- Credit/Debit Cards (Visa, MasterCard, Amex)\n- PayPal\n- Bank Transfer\n- Digital Wallets\n\n🔒 **SECURITY ASSURANCE:**\n- 256-bit SSL encryption\n- PCI DSS compliant\n- Secure payment gateway\n- No card details stored\n\n📧 **PAYMENT CONFIRMATION:**\nTransaction ID: PAY-{booking_id}-{timestamp}\nAmount: $[final_total]\nStatus: ✅ COMPLETED\nMethod: [Payment method used]\nDate: [Current date and time]\n\n**Payment successful! Booking is now fully confirmed.**\n\nReceipt and booking voucher will be sent to your email.",
+          "temperature": 0.1
+        }
+      }
+    },
+    {
+      "id": "llm-booking-confirmation-sender",
+      "type": "default",
+      "position": {
+        "x": 1500.0,
+        "y": 100.0
+      },
+      "data": {
+        "id": "llm-booking-confirmation-sender",
+        "label": "Booking Confirmation Sender",
+        "type": null,
+        "typeId": "llm",
+        "emoji": null,
+        "flowName": "default",
+        "config": {
+          "provider": "ollama",
+          "model": "gemma3n:e4b",
+          "system": "You are a booking confirmation specialist. Send comprehensive booking confirmation to the customer including all necessary details and travel documents.",
+          "prompt": "Send booking confirmation: {llm-payment-processing-agent}\nBooking details: {llm-hotel-booking-agent}\n\n📧 **BOOKING CONFIRMATION EMAIL**\n\nSubject: ✅ Hotel Booking Confirmed - {hotel_name} | Ref: HTL-{booking_id}\n\nDear {customer_name},\n\n🎉 **Your hotel booking is confirmed!**\n\n📋 **BOOKING SUMMARY:**\n- Confirmation: HTL-{booking_id}-{ref}\n- Hotel: {hotel_name}\n- Address: {hotel_address}\n- Check-in: {check_in_date} at 3:00 PM\n- Check-out: {check_out_date} at 11:00 AM\n- Duration: {nights} nights\n- Guests: {guests} persons\n- Room: {room_type}\n\n💰 **PAYMENT CONFIRMATION:**\n- Total Paid: $[final_total]\n- Payment Method: [Method]\n- Transaction: PAY-{booking_id}\n- Status: ✅ COMPLETED\n\n🏨 **HOTEL INFORMATION:**\n- Phone: {hotel_phone}\n- Email: {hotel_email}\n- Amenities: {amenities}\n- WiFi: Complimentary\n\n📱 **CHECK-IN INSTRUCTIONS:**\n1. Arrive after 3:00 PM\n2. Present this confirmation and ID\n3. Early check-in available (subject to availability)\n\n📞 **24/7 SUPPORT:**\n- Hotel: {hotel_phone}\n- Our Support: +1-800-TRAVEL\n- Email: support@travelpartner.com\n\n🗺️ **LOCAL AREA:**\n- Airport: [Distance and transport options]\n- City center: [Distance and transport]\n- Popular attractions nearby\n\n**Have a wonderful stay! 🌟**\n\n---\n\n📱 **SMS CONFIRMATION:**\n✅ CONFIRMED! Hotel booking {hotel_name} for {check_in_date}-{check_out_date}. Ref: HTL-{booking_id}. Check-in 3PM. Questions? Call {hotel_phone}",
+          "temperature": 0.2
+        }
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "source": "trigger-1",
+      "target": "llm-hotel-request-parser",
+      "label": null,
+      "sourceHandle": null,
+      "targetHandle": null,
+      "data": {}
+    },
+    {
+      "id": "e2",
+      "source": "llm-hotel-request-parser",
+      "target": "llm-hotel-search-agent",
+      "label": null,
+      "sourceHandle": null,
+      "targetHandle": null,
+      "data": {}
+    },
+    {
+      "id": "e3",
+      "source": "llm-hotel-search-agent",
+      "target": "llm-hotel-options-presenter",
+      "label": null,
+      "sourceHandle": null,
+      "targetHandle": null,
+      "data": {}
+    },
+    {
+      "id": "e4",
+      "source": "llm-hotel-options-presenter",
+      "target": "llm-customer-selection-handler",
+      "label": null,
+      "sourceHandle": null,
+      "targetHandle": null,
+      "data": {}
+    },
+    {
+      "id": "e5",
+      "source": "llm-customer-selection-handler",
+      "target": "llm-hotel-booking-agent",
+      "label": null,
+      "sourceHandle": null,
+      "targetHandle": null,
+      "data": {}
+    },
+    {
+      "id": "e6",
+      "source": "llm-hotel-booking-agent",
+      "target": "llm-payment-processing-agent",
+      "label": null,
+      "sourceHandle": null,
+      "targetHandle": null,
+      "data": {}
+    },
+    {
+      "id": "e7",
+      "source": "llm-payment-processing-agent",
+      "target": "llm-booking-confirmation-sender",
+      "label": null,
+      "sourceHandle": null,
+      "targetHandle": null,
+      "data": {}
+    }
+  ]
+}

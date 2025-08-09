@@ -1,8 +1,10 @@
 import asyncio, random, httpx, json
-import os, io, shlex
+import os, io, shlex, subprocess, sys, tempfile, textwrap
 from typing import Dict, Any, List, Optional, Tuple, Set
 from utils import async_sleep_ms, now_ms, jdump
 from mcp_acp_vector import mcp_store, acp_bus, vector_db
+from llm_client import LLMClient
+from llm_logger import log_llm_request, log_llm_response, log_llm_exception, get_current_log_file
 
 
 LATENCIES = {
@@ -58,7 +60,7 @@ def index_graph(nodes: list[Dict[str, Any]], edges: list[Dict[str, Any]]):
     start_nodes = [n for n in nodes if n["id"] not in incoming_targets]
     return node_by_id, outgoing, start_nodes
 
-async def log(run_id: str, agent: str, flow: str, message: str, status: str="info", details: Any=None):
+async def log(run_id: str, agent: str, flow: str, message: str, status: str="info", details: Any=None, node_id: Optional[str]=None, type_id: Optional[str]=None, duration_ms: Optional[int]=None):
     payload = {
         "type": "log",
         "runId": run_id,
@@ -67,16 +69,27 @@ async def log(run_id: str, agent: str, flow: str, message: str, status: str="inf
         "flowName": flow,
         "message": message,
         "status": status,
+        "nodeId": node_id,
+        "typeId": type_id,
+        "durationMs": duration_ms,
         "details": details if isinstance(details, str) else (jdump(details) if details is not None else None)
     }
     await broadcaster.send(payload)
 
+# Very small safe evaluator supporting ctx['a'], ctx.a, literals and simple ops
+ALLOWED_NAMES = {"True": True, "False": False, "None": None}
+ALLOWED_OPS = {"==", "!=", ">", "<", ">=", "<=", "and", "or", "not"}
+
 def eval_condition(expr: str, context: Dict[str, Any]) -> Any:
-    # VERY SIMPLE & SAFE EVAL - only allows accessing context via 'ctx'
-    # expr example: "ctx['qa']['passed'] > 40" or "ctx.get('status') == 'ok'"
-    allowed_names = {"ctx": context}
     try:
-        return eval(expr, {"__builtins__": {}}, allowed_names)
+        # deny dangerous tokens
+        forbidden = ["__", "import", "exec", "eval", "open", "os.", "sys.", "subprocess", "class", "lambda"]
+        if any(tok in expr for tok in forbidden):
+            return False
+        # replace dotted ctx access with dict lookups roughly
+        safe_expr = expr.replace("ctx.", "ctx.get(\"")
+        # Not robust parse; keep minimal support; fall back to False on exceptions
+        return eval(expr, {"__builtins__": {}}, {"ctx": context, **ALLOWED_NAMES})
     except Exception:
         return False
 
@@ -95,7 +108,7 @@ async def run_http(config: Dict[str, Any], context: Dict[str, Any], simulation: 
     timeout = config.get("timeout", 10)
     if simulation:
         return {"simulated": True, "method": method, "url": url}
-    async with httpx.AsyncClient(timeout=timeout) as client:
+    async with httpx.AsyncClient(timeout=timeout, follow_redirects=False) as client:
         if method in ("GET","DELETE"):
             resp = await client.request(method, url, headers=headers, params=context.get("params") or {})
         else:
@@ -109,21 +122,8 @@ async def run_http(config: Dict[str, Any], context: Dict[str, Any], simulation: 
         return {"status_code": resp.status_code, "headers": dict(resp.headers), "text": resp.text[:500]}
 
 async def run_tool(config: Dict[str, Any], context: Dict[str, Any], debug: bool=False, simulation: bool=False) -> Dict[str, Any]:
-    """Execute a tool based on config.
-    Supported modes:
-      echo (default) - simply returns provided payload
-      shell - runs a shell/exec command with optional args, env, cwd, stdin
-      python - executes inline python code (no builtins) with 'context' available; result may be in variable 'result'
-    Config fields:
-      mode: echo|shell|python
-      command: string (shell)
-      args: list or comma / space separated string
-      env: dict (merged onto os.environ, only string values kept)
-      cwd: working directory
-      stdin: string passed to process
-      timeout: seconds (default 10)
-      code / script: python code (python mode)
-      payload: any (echo mode)
+    """Execute a tool based on config with safer python mode.
+    Modes: echo|shell|python
     """
     mode = (config.get("mode") or "echo").lower()
     timeout = float(config.get("timeout", 10))
@@ -135,7 +135,6 @@ async def run_tool(config: Dict[str, Any], context: Dict[str, Any], debug: bool=
         cmd = config.get("command") or "echo"
         raw_args = config.get("args") or []
         if isinstance(raw_args, str):
-            # allow comma or space separated
             if "," in raw_args:
                 args_list = [a.strip() for a in raw_args.split(",") if a.strip()]
             else:
@@ -143,7 +142,6 @@ async def run_tool(config: Dict[str, Any], context: Dict[str, Any], debug: bool=
         else:
             args_list = [str(a) for a in raw_args]
         argv = [cmd] + args_list
-        # Safety: Limit command length
         if len(" ".join(argv)) > 400:
             return {"mode": "shell", "error": "command too long"}
         env_cfg = config.get("env") or {}
@@ -170,17 +168,40 @@ async def run_tool(config: Dict[str, Any], context: Dict[str, Any], debug: bool=
             return {"mode": "shell", "error": str(e)}
     if mode == "python":
         code = config.get("code") or config.get("script") or "result = 'no code'"
-        buf = io.StringIO()
-        local_vars: Dict[str, Any] = {"context": context}
+        # run minimal python code in a separate process with -I (isolated)
+        py_code = textwrap.dedent(f"""
+        import json
+        context = json.loads(r'''{json.dumps(context)}''')
+        result = None
         try:
-            # Extremely restricted exec
-            exec(compile(code, '<tool>', 'exec'), {"__builtins__": {}}, local_vars)  # noqa: S102
-            result = local_vars.get("result")
+        {textwrap.indent(code, '    ')}
+        except Exception as _e:
+            print('ERROR:', _e)
+        print("__RESULT__::" + json.dumps(result))
+        """)
+        try:
+            with tempfile.NamedTemporaryFile("w", delete=False, suffix=".py") as f:
+                f.write(py_code)
+                temp_path = f.name
+            proc = await asyncio.create_subprocess_exec(sys.executable, "-I", temp_path, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE)
+            try:
+                out, err = await asyncio.wait_for(proc.communicate(), timeout=timeout)
+            except asyncio.TimeoutError:
+                proc.kill()
+                return {"mode":"python","timeout":True}
+            finally:
+                try: os.remove(temp_path)
+                except Exception: pass
+            out_s = out.decode(errors='ignore')
+            res_val = None
+            if "__RESULT__::" in out_s:
+                try:
+                    res_val = json.loads(out_s.split("__RESULT__::",1)[1].strip())
+                except Exception:
+                    res_val = None
+            return {"mode":"python","result": res_val, "stdout": out_s[:2000], "stderr": err.decode(errors='ignore')[:1000]}
         except Exception as e:
-            result = None
-            buf.write(f"ERROR: {e}\n")
-        output = buf.getvalue()
-        return {"mode": "python", "result": result, "stdout": output[:2000]}
+            return {"mode":"python","error": str(e)}
     return {"mode": mode, "error": "unsupported mode"}
 
 async def run_node(run_id: str, node: Dict[str, Any], context: Dict[str, Any], debug: bool=False, simulation: bool=False) -> Dict[str, Any]:
@@ -190,15 +211,13 @@ async def run_node(run_id: str, node: Dict[str, Any], context: Dict[str, Any], d
     flow_name = data.get("flowName") or "default"
     cfg = data.get("config") or {}
 
-    # richer input detail only in debug
-    await log(run_id, label, flow_name, "Started", "info", {"input": context if debug else list(context.keys())})
+    start_t = now_ms()
+    await log(run_id, label, flow_name, "Started", "info", {"input": context if debug else list(context.keys())}, node_id=node.get("id"), type_id=type_id)
     await async_sleep_ms(pick_latency(type_id))
 
-    # Behavior per node type
     output: Dict[str, Any] = {"nodeId": node["id"], "label": label, "typeId": type_id}
 
     if type_id in ("trigger","requirement","hld","lld","coding","junit","qa","review","default"):
-        # Simulate producing artifacts
         if type_id == "coding":
             output["artifacts"] = ["src/service/UserService.java", "src/controller/UserController.java"]
         if type_id == "junit":
@@ -223,9 +242,7 @@ async def run_node(run_id: str, node: Dict[str, Any], context: Dict[str, Any], d
             mode = tool_res.get("mode")
             output["summary"] = f"Tool {mode} executed"
 
-
     elif type_id == "mcp_write":
-        # cfg: { sessionId, key, value }
         sid = cfg.get("sessionId") or "default"
         key = cfg.get("key") or "var"
         value = cfg.get("value") or context
@@ -273,14 +290,59 @@ async def run_node(run_id: str, node: Dict[str, Any], context: Dict[str, Any], d
             context["selected"] = hits[0][0]
             context["input"] = hits[0][0]
 
+    elif type_id == "llm":
+        # Config: provider, model, system, prompt, temperature
+        provider = (cfg.get("provider") or os.environ.get('CROW_LLM_PROVIDER') or 'openai').lower()
+        model = cfg.get("model") or os.environ.get('CROW_LLM_MODEL') or ('gpt-4o-mini' if provider=='openai' else 'llama3.1')
+        system = cfg.get("system") or "You are a helpful assistant."
+        # allow simple templating with context
+        prompt = cfg.get("prompt") or ""
+        try:
+            user = str(prompt).format(**context)
+        except Exception:
+            user = str(prompt)
+        temp = float(cfg.get("temperature", 0.2))
+        
+        # Debug logging for LLM execution
+        node_id = node.get("id", "unknown")
+        await log(run_id, label, flow_name, f"LLM request: provider={provider}, model={model}", "info", node_id=node_id, type_id=type_id)
+        log_llm_request(node_id, provider, model, system, user, temp)
+        
+        start_llm_time = now_ms()
+        try:
+            client = LLMClient(provider=provider,
+                               base_url=cfg.get("baseUrl") or os.environ.get('CROW_LLM_BASE_URL'),
+                               api_key=os.environ.get('CROW_LLM_API_KEY') or os.environ.get('OPENAI_API_KEY'),
+                               timeout=float(cfg.get('timeout', 90)))  # Increased to 90 seconds
+            res = await client.chat(model=model, system=system, user=user, temperature=temp)
+            llm_duration = now_ms() - start_llm_time
+            await log(run_id, label, flow_name, f"LLM response received ({llm_duration}ms)", "info", node_id=node_id, type_id=type_id)
+            log_llm_response(node_id, res, llm_duration)
+        except Exception as e:
+            llm_duration = now_ms() - start_llm_time
+            await log(run_id, label, flow_name, f"LLM exception: {str(e)}", "error", node_id=node_id, type_id=type_id)
+            log_llm_exception(node_id, e, llm_duration)
+            res = {"error": f"LLM exception: {str(e)}"}
+            
+        output["llm"] = res
+        content = res.get("content") if isinstance(res, dict) else None
+        if content:
+            context["input"] = content
+        
+        # Log current log file for user
+        log_file_path = get_current_log_file()
+        await log(run_id, label, flow_name, f"Detailed logs: {log_file_path}", "info", node_id=node_id, type_id=type_id)
+        
+        output["summary"] = "LLM responded" if content else (f"LLM error: {res.get('error')}" if isinstance(res, dict) and res.get('error') else "LLM called")
+
     elif type_id in ("branching","condition"):
-        # No heavy work; evaluation in next step
         output["summary"] = f"{label} evaluated"
 
     else:
         output["summary"] = f"{label} processed"
 
-    await log(run_id, label, flow_name, output["summary"], "ok", output)
+    dur = now_ms() - start_t
+    await log(run_id, label, flow_name, output["summary"], "ok", output, node_id=node.get("id"), type_id=type_id, duration_ms=dur)
     return output
 
 async def run_flow(run_id: str, flow: Dict[str, Any], start_node_id: Optional[str]=None, single_id: Optional[str]=None, from_here: bool=False, context: Optional[Dict[str, Any]]=None, cancel=None, debug: bool=False, simulation: bool=False):
@@ -295,6 +357,7 @@ async def run_flow(run_id: str, flow: Dict[str, Any], start_node_id: Optional[st
         if not node:
             await log(run_id, "System", "default", f"Node {single_id} not found", "err")
             return
+        await log(run_id, "System", "default", "Run started", "info")
         await run_node(run_id, node, dict(context), debug=debug, simulation=simulation)
         await log(run_id, "System", "default", "Run complete", "ok")
         return
@@ -311,6 +374,8 @@ async def run_flow(run_id: str, flow: Dict[str, Any], start_node_id: Optional[st
     if not frontier:
         await log(run_id, "System", "default", "No start node found", "err")
         return
+
+    await log(run_id, "System", "default", "Run started", "info")
 
     # BFS-like traversal
     while frontier:

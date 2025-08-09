@@ -1,0 +1,252 @@
+{
+  "name": "Professional Hotel Booking Flow",
+  "description": "AI-powered travel workflow with intelligent search, booking management, payment processing, confirmation delivery",
+  "nodes": [
+    {
+      "id": "trigger-1",
+      "type": "input",
+      "position": {
+        "x": 100.0,
+        "y": 100.0
+      },
+      "data": {
+        "id": "trigger-1",
+        "label": "Request Handler",
+        "type": null,
+        "typeId": "trigger",
+        "emoji": null,
+        "flowName": "default",
+        "config": {
+          "triggerType": "manual",
+          "description": "Handles incoming user requests"
+        }
+      }
+    },
+    {
+      "id": "llm-request-parser",
+      "type": "default",
+      "position": {
+        "x": 300.0,
+        "y": 100.0
+      },
+      "data": {
+        "id": "llm-request-parser",
+        "label": "Request Parser",
+        "type": null,
+        "typeId": "llm",
+        "emoji": null,
+        "flowName": "default",
+        "config": {
+          "provider": "ollama",
+          "model": "gemma3n:e4b",
+          "system": "You are a request parser. Extract and structure key information from user requests.",
+          "prompt": "Parse the following request: {trigger-1}\n\nExtract key details and structure them for processing.",
+          "temperature": 0.2
+        }
+      }
+    },
+    {
+      "id": "llm-search-agent",
+      "type": "default",
+      "position": {
+        "x": 500.0,
+        "y": 100.0
+      },
+      "data": {
+        "id": "llm-search-agent",
+        "label": "Search Agent",
+        "type": null,
+        "typeId": "llm",
+        "emoji": null,
+        "flowName": "default",
+        "config": {
+          "provider": "ollama",
+          "model": "gemma3n:e4b",
+          "system": "You are a search specialist for travel domain. Find relevant options based on user criteria.",
+          "prompt": "Search for options based on: {llm-request-parser}\n\nProvide relevant results with details.",
+          "temperature": 0.3
+        }
+      }
+    },
+    {
+      "id": "llm-options-presenter",
+      "type": "default",
+      "position": {
+        "x": 700.0,
+        "y": 100.0
+      },
+      "data": {
+        "id": "llm-options-presenter",
+        "label": "Options Presenter",
+        "type": null,
+        "typeId": "llm",
+        "emoji": null,
+        "flowName": "default",
+        "config": {
+          "provider": "ollama",
+          "model": "gemma3n:e4b",
+          "system": "You are an options presenter. Present choices to users in an appealing, easy-to-compare format.",
+          "prompt": "Present these options to the user: {llm-search-agent}\n\nMake it engaging and easy to compare.",
+          "temperature": 0.4
+        }
+      }
+    },
+    {
+      "id": "llm-selection-handler",
+      "type": "default",
+      "position": {
+        "x": 900.0,
+        "y": 100.0
+      },
+      "data": {
+        "id": "llm-selection-handler",
+        "label": "Selection Handler",
+        "type": null,
+        "typeId": "llm",
+        "emoji": null,
+        "flowName": "default",
+        "config": {
+          "provider": "ollama",
+          "model": "gemma3n:e4b",
+          "system": "You are a selection handler. Process user choices and gather additional requirements.",
+          "prompt": "Process user selection: {input}\nAvailable options: {llm-options-presenter}\n\nConfirm choice and gather additional details.",
+          "temperature": 0.3
+        }
+      }
+    },
+    {
+      "id": "llm-booking-agent",
+      "type": "default",
+      "position": {
+        "x": 1100.0,
+        "y": 100.0
+      },
+      "data": {
+        "id": "llm-booking-agent",
+        "label": "Booking Agent",
+        "type": null,
+        "typeId": "llm",
+        "emoji": null,
+        "flowName": "default",
+        "config": {
+          "provider": "ollama",
+          "model": "gemma3n:e4b",
+          "system": "You are a booking specialist. Execute reservations and generate booking confirmations.",
+          "prompt": "Execute booking: {llm-selection-handler}\n\nCreate reservation and provide booking details.",
+          "temperature": 0.1
+        }
+      }
+    },
+    {
+      "id": "llm-payment-processor",
+      "type": "default",
+      "position": {
+        "x": 1300.0,
+        "y": 100.0
+      },
+      "data": {
+        "id": "llm-payment-processor",
+        "label": "Payment Processor",
+        "type": null,
+        "typeId": "llm",
+        "emoji": null,
+        "flowName": "default",
+        "config": {
+          "provider": "ollama",
+          "model": "gemma3n:e4b",
+          "system": "You are a secure payment processor. Handle financial transactions safely.",
+          "prompt": "Process payment for: {llm-booking-agent}\n\nHandle secure payment processing and generate receipt.",
+          "temperature": 0.1
+        }
+      }
+    },
+    {
+      "id": "llm-confirmation-sender",
+      "type": "default",
+      "position": {
+        "x": 1500.0,
+        "y": 100.0
+      },
+      "data": {
+        "id": "llm-confirmation-sender",
+        "label": "Confirmation Sender",
+        "type": null,
+        "typeId": "llm",
+        "emoji": null,
+        "flowName": "default",
+        "config": {
+          "provider": "ollama",
+          "model": "gemma3n:e4b",
+          "system": "You are a confirmation specialist. Send comprehensive confirmations with all necessary details.",
+          "prompt": "Send confirmation for: {llm-payment-processor}\n\nCreate detailed confirmation with all important information.",
+          "temperature": 0.2
+        }
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "source": "trigger-1",
+      "target": "llm-request-parser",
+      "label": null,
+      "sourceHandle": null,
+      "targetHandle": null,
+      "data": {}
+    },
+    {
+      "id": "e2",
+      "source": "llm-request-parser",
+      "target": "llm-search-agent",
+      "label": null,
+      "sourceHandle": null,
+      "targetHandle": null,
+      "data": {}
+    },
+    {
+      "id": "e3",
+      "source": "llm-search-agent",
+      "target": "llm-options-presenter",
+      "label": null,
+      "sourceHandle": null,
+      "targetHandle": null,
+      "data": {}
+    },
+    {
+      "id": "e4",
+      "source": "llm-options-presenter",
+      "target": "llm-selection-handler",
+      "label": null,
+      "sourceHandle": null,
+      "targetHandle": null,
+      "data": {}
+    },
+    {
+      "id": "e5",
+      "source": "llm-selection-handler",
+      "target": "llm-booking-agent",
+      "label": null,
+      "sourceHandle": null,
+      "targetHandle": null,
+      "data": {}
+    },
+    {
+      "id": "e6",
+      "source": "llm-booking-agent",
+      "target": "llm-payment-processor",
+      "label": null,
+      "sourceHandle": null,
+      "targetHandle": null,
+      "data": {}
+    },
+    {
+      "id": "e7",
+      "source": "llm-payment-processor",
+      "target": "llm-confirmation-sender",
+      "label": null,
+      "sourceHandle": null,
+      "targetHandle": null,
+      "data": {}
+    }
+  ]
+}

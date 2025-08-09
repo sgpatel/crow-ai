@@ -1,0 +1,13 @@
+{
+  "customer_request": "Hi! I need to book a trip to Tokyo, Japan for 2 people. We're arriving on March 15th, 2025 and departing March 20th, 2025. Our budget is up to $300 per night for hotels. We prefer hotels with spa facilities and good restaurants nearby. We'll need airport transfers and some local transportation. My email is john.doe@email.com and phone is +1-555-0123. This is for our anniversary celebration!",
+  "customer_details": {
+    "name": "John and Sarah Doe",
+    "email": "john.doe@email.com",
+    "phone": "+1-555-0123",
+    "customer_id": "CUST-2025-001"
+  },
+  "flight_details": {
+    "arrival_flight": "AA123 arriving at NRT at 14:30 on 2025-03-15",
+    "departure_flight": "AA124 departing from NRT at 18:45 on 2025-03-20"
+  }
+}

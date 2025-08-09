@@ -1,0 +1,22 @@
+{
+  "name": "http_toolchain",
+  "description": "HTTP fetch then tool processing (python + shell) with conditional retry branch.",
+  "nodes": [
+    {"id":"h_trig","type":"agent","position":{"x":100,"y":80},"data":{"id":"h_trig","label":"Trigger","type":"Trigger","typeId":"trigger","emoji":"🟢","flowName":"http","config":{}}},
+    {"id":"h_get","type":"agent","position":{"x":360,"y":80},"data":{"id":"h_get","label":"HTTP","type":"HTTP","typeId":"http","emoji":"🌐","flowName":"http","config":{"method":"GET","url":"https://httpbin.org/get","headers":"{\"Accept\":\"application/json\"}"}}},
+    {"id":"h_tool_py","type":"agent","position":{"x":620,"y":40},"data":{"id":"h_tool_py","label":"Tool","type":"Tool","typeId":"tool","emoji":"🛠️","flowName":"http","config":{"mode":"python","code":"data = context.get('http',{}); result = 'status:' + str(data.get('http',{}).get('status_code'))"}}},
+    {"id":"h_tool_sh","type":"agent","position":{"x":620,"y":160},"data":{"id":"h_tool_sh","label":"Tool","type":"Tool","typeId":"tool","emoji":"🛠️","flowName":"http","config":{"mode":"shell","command":"echo","args":"Hello from shell"}}},
+    {"id":"h_cond","type":"agent","position":{"x":880,"y":100},"data":{"id":"h_cond","label":"Condition","type":"Condition","typeId":"condition","emoji":"⚖️","flowName":"http","config":{"expr":"ctx.get('http',{}).get('http',{}).get('status_code',0)==200"}}},
+    {"id":"h_py2","type":"agent","position":{"x":1140,"y":40},"data":{"id":"h_py2","label":"Tool","type":"Tool","typeId":"tool","emoji":"🛠️","flowName":"http","config":{"mode":"python","code":"result='OK path processed'"}}},
+    {"id":"h_retry","type":"agent","position":{"x":1140,"y":160},"data":{"id":"h_retry","label":"HTTP","type":"HTTP","typeId":"http","emoji":"🌐","flowName":"http","config":{"method":"GET","url":"https://httpbin.org/status/418"}}}
+  ],
+  "edges": [
+    {"id":"h1","source":"h_trig","target":"h_get"},
+    {"id":"h2","source":"h_get","target":"h_tool_py"},
+    {"id":"h3","source":"h_get","target":"h_tool_sh"},
+    {"id":"h4","source":"h_tool_py","target":"h_cond"},
+    {"id":"h5","source":"h_tool_sh","target":"h_cond"},
+    {"id":"h6","source":"h_cond","target":"h_py2","label":"true"},
+    {"id":"h7","source":"h_cond","target":"h_retry","label":"false"}
+  ]
+}

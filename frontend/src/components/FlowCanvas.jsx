@@ -1,17 +1,18 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useState, useRef } from 'react'
 import useFlowStore from '../store/flowStore'
-import { ReactFlow, Background, Controls, MiniMap, useReactFlow, Handle, Position } from '@xyflow/react'
+import { ReactFlow, Background, Controls, MiniMap, useReactFlow, Handle, Position, Panel } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
-// Edge label suggestion: we look at vector_query node output context (not persisted here) – provide quick buttons for common labels.
 
 function AgentNode({ data }) {
   const runAgent = useFlowStore(s => s.runSingleAgent)
   const removeNode = useFlowStore(s => s.removeNode)
   const selectNodeById = useFlowStore(s => s.selectNodeById)
+  const setRightPinned = useFlowStore(s => s.setRightPinned)
+  const setRightTab = useFlowStore(s => s.setRightTab)
   const status = data.status || 'idle'
   const dotClass = status === 'running' ? 'dot-run' : status === 'ok' ? 'dot-ok' : status === 'err' ? 'dot-err' : 'dot-idle'
   return (
-    <div className="node-card" onClick={()=>selectNodeById(data.id)}>
+    <div className="node-card" data-status={status} onClick={()=>{ selectNodeById(data.id); setRightPinned(true); setRightTab('properties') }}>
       <div className="header">
         <div>
           <span className={`status-dot ${dotClass}`} /> <span className="title">{data.emoji} {data.label}</span>
@@ -26,14 +27,15 @@ function AgentNode({ data }) {
       <div className="body">
         <span className="badge">Flow: {data.flowName || 'default'}</span>
       </div>
-      <Handle type="target" position={Position.Top} />
+      {/* Input on left, outputs on right */}
+      <Handle type="target" position={Position.Left} style={{ left: -6 }} />
       {data.typeId === 'branching' || data.typeId === 'condition' ? (
         <>
-          <Handle type="source" position={Position.Bottom} id="true" style={{ left: '25%' }} />
-            <Handle type="source" position={Position.Bottom} id="false" style={{ left: '75%' }} />
+          <Handle type="source" position={Position.Right} id="true" style={{ right: -6, top: '30%' }} />
+          <Handle type="source" position={Position.Right} id="false" style={{ right: -6, top: '70%' }} />
         </>
       ) : (
-        <Handle type="source" position={Position.Bottom} />
+          <Handle type="source" position={Position.Right} style={{ right: -6 }} />
       )}
     </div>
   )
@@ -52,13 +54,59 @@ export default function FlowCanvas() {
   const centerSelectedSignal = useFlowStore(s => s.centerSelectedSignal)
   const triggerFitView = useFlowStore(s => s.triggerFitView)
   const triggerCenterSelected = useFlowStore(s => s.triggerCenterSelected)
+  const miniMapVisible = useFlowStore(s => s.miniMapVisible)
+  const toggleMiniMap = useFlowStore(s => s.toggleMiniMap)
+  const miniMapW = useFlowStore(s => s.miniMapW)
+  const miniMapH = useFlowStore(s => s.miniMapH)
+  const cycleMiniMapSize = useFlowStore(s => s.cycleMiniMapSize)
+  const setMiniMapSize = useFlowStore(s => s.setMiniMapSize)
+  const savedViewport = useFlowStore(s => s.viewport)
+  const setViewportState = useFlowStore(s => s.setViewport)
+  const miniMapUnlocked = useFlowStore(s => s.miniMapUnlocked)
+  const toggleMiniMapUnlocked = useFlowStore(s => s.toggleMiniMapUnlocked)
+  const miniMapPos = useFlowStore(s => s.miniMapPos)
+  const setMiniMapPos = useFlowStore(s => s.setMiniMapPos)
+  const resetMiniMap = useFlowStore(s => s.resetMiniMap)
 
-  const { fitView, setCenter, addNodes, deleteElements, project } = useReactFlow()
+  const { fitView, setCenter, addNodes, deleteElements, screenToFlowPosition, getViewport, setViewport } = useReactFlow()
   const [edgeDraft, setEdgeDraft] = useState(null)
   const addNodeAt = useFlowStore(s => s.addNodeAt)
   const edgesState = edges
   const setEdgeLabel = useFlowStore(s => s.setEdgeLabel)
   const selectedEdge = edgesState.find(e => e.selected)
+
+  // Zoom UI: container ref and zoom level synced with viewport
+  const containerRef = useRef(null)
+  const [zoomLevel, setZoomLevel] = useState((savedViewport && savedViewport.zoom) || 1)
+
+  const dragRef = useRef(null)
+  const [draggingMM, setDraggingMM] = useState(false) // false | true | 'resize'
+  const resizeStart = useRef(null) // {x,y,w,h}
+
+  // Restore viewport on mount
+  useEffect(() => {
+    if (savedViewport) {
+      try { setViewport(savedViewport) } catch {}
+    }
+  }, [])
+  // Persist viewport on move/zoom
+  const onMoveEnd = () => {
+    try { const vp = getViewport(); setViewportState(vp); setZoomLevel(vp.zoom) } catch {}
+  }
+
+  // Helper to apply zoom keeping current screen center
+  const clampZ = (z) => Math.max(0.5, Math.min(2, z))
+  const applyZoom = (z) => {
+    const newZ = clampZ(z)
+    const rect = containerRef.current?.getBoundingClientRect()
+    if (rect) {
+      const center = screenToFlowPosition({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 })
+      setCenter(center.x, center.y, { zoom: newZ, duration: 0 })
+      setZoomLevel(newZ)
+    } else {
+      try { const vp = getViewport(); setViewport({ ...vp, zoom: newZ }); setZoomLevel(newZ) } catch {}
+    }
+  }
 
   useEffect(() => { if (fitViewSignal) fitView({ padding: 0.2, duration: 600 }) }, [fitViewSignal, fitView])
   useEffect(() => {
@@ -89,9 +137,10 @@ export default function FlowCanvas() {
 
   const [contextMenu, setContextMenu] = useState(null)
   const onCanvasContextMenu = (event) => {
+    // Disable right-click context menu
     event.preventDefault()
-    const pos = project({ x: event.clientX, y: event.clientY })
-    setContextMenu({ mouseX: event.clientX, mouseY: event.clientY, position: pos })
+    setContextMenu(null)
+    return
   }
 
   const nodeTypesList = [
@@ -139,34 +188,61 @@ export default function FlowCanvas() {
     // Any remaining (cycles) put in last layer
     const remaining = nodes.map(n=>n.id).filter(id=>!seen.has(id))
     if (remaining.length) layers.push(remaining)
-    const spacingX = 240, spacingY = 180
+    // Horizontal orientation: layer index maps to X, node index within layer maps to Y
+    const spacingX = 300, spacingY = 170
     const positioned = []
     layers.forEach((layer, li) => {
       layer.forEach((id, idx) => {
         const n = nodes.find(nn => nn.id === id)
         if (!n) return
-        positioned.push({ ...n, position: { x: 100 + idx * spacingX, y: 80 + li * spacingY } })
+        positioned.push({ ...n, position: { x: 80 + li * spacingX, y: 60 + idx * spacingY } })
       })
     })
     useFlowStore.setState({ nodes: positioned })
     triggerFitView()
   }
 
+  useEffect(() => {
+    const onMove = (e) => {
+      if (!draggingMM || !miniMapUnlocked) return
+      e.preventDefault()
+      if (draggingMM === 'resize') {
+        if (!resizeStart.current) return
+        const dx = e.clientX - resizeStart.current.x
+        const dy = e.clientY - resizeStart.current.y
+        setMiniMapSize(resizeStart.current.w + dx, resizeStart.current.h + dy)
+        return
+      }
+      const wrap = dragRef.current?.closest('.react-flow')
+      if (!wrap) return
+      const rect = wrap.getBoundingClientRect()
+      const x = e.clientX - rect.left - miniMapW
+      const y = e.clientY - rect.top - miniMapH
+      const pos = { x: Math.max(8, Math.min(rect.width - miniMapW - 8, x)), y: Math.max(8, Math.min(rect.height - miniMapH - 8, y)) }
+      setMiniMapPos(pos)
+    }
+    const onUp = () => { setDraggingMM(false); resizeStart.current = null }
+    window.addEventListener('mousemove', onMove, { passive:false })
+    window.addEventListener('mouseup', onUp)
+    return () => { window.removeEventListener('mousemove', onMove); window.removeEventListener('mouseup', onUp) }
+  }, [draggingMM, miniMapUnlocked, miniMapW, miniMapH, setMiniMapPos, setMiniMapSize])
+
   return (
-    <div className="canvas-wrap">
+    <div className="canvas-wrap" ref={containerRef}>
       <div style={{position:'absolute', top:8, left:8, zIndex:20, display:'flex', gap:6}}>
         <button onClick={triggerFitView}>Fit</button>
         <button onClick={triggerCenterSelected} disabled={!selectedNode}>Center</button>
         <button onClick={autoLayout}>Layout</button>
       </div>
       <ReactFlow
+        style={{ width:'100%', height:'100%' }}
         nodes={nodes}
         edges={edges}
         nodeTypes={nodeTypes}
         onNodesChange={onNodesChange}
         onEdgesChange={onEdgesChange}
         onConnect={onConnect}
-        onContextMenu={onCanvasContextMenu}
+  onContextMenu={onCanvasContextMenu}
         onConnectStart={(e, params) => {
           setEdgeDraft({ source: params.nodeId, sourceHandle: params.handleId })
         }}
@@ -179,25 +255,67 @@ export default function FlowCanvas() {
           e.preventDefault();
           const typeId = e.dataTransfer.getData('application/agent-type')
           if (!typeId) return
-          const bounds = e.currentTarget.getBoundingClientRect()
-          const position = project({ x: e.clientX - bounds.left, y: e.clientY - bounds.top })
+          const position = screenToFlowPosition({ x: e.clientX, y: e.clientY })
           addNodeAt(typeId, position)
         }}
+        onMoveEnd={onMoveEnd}
         fitView={false}
+        attributionPosition="top-right"
       >
-        <MiniMap />
-        <Controls />
+        {/* Docked (default) MiniMap in bottom-right via Panel when locked; draggable when unlocked */}
+        {!miniMapUnlocked ? (
+          <Panel position="bottom-right" style={{ background:'transparent', border:'none', boxShadow:'none', padding:0, display:'flex', alignItems:'flex-end', gap:8 }}>
+            {miniMapVisible && (
+              <div style={{ display:'flex', flexDirection:'column', alignItems:'flex-end', gap:6 }}>
+                <div style={{ position:'relative', width: miniMapW, height: miniMapH }}>
+                  <MiniMap style={{ width: '100%', height: '100%' }} zoomable pannable />
+                </div>
+                <div style={{ display:'flex', gap:6 }}>
+                  <button onClick={cycleMiniMapSize} title="Resize MiniMap">Size</button>
+                  <button onClick={resetMiniMap} title="Reset MiniMap to default">Reset</button>
+                  <button onClick={toggleMiniMapUnlocked} title="Unlock to drag/resize">Unlock</button>
+                  <button onClick={toggleMiniMap} title="Hide MiniMap">Hide</button>
+                </div>
+              </div>
+            )}
+            {!miniMapVisible && (
+              <button onClick={toggleMiniMap} title="Show MiniMap">Show MiniMap</button>
+            )}
+          </Panel>
+        ) : (
+          miniMapVisible && (
+            <div ref={dragRef} style={{ position:'absolute', left: miniMapPos?.x ?? undefined, top: miniMapPos?.y ?? undefined, right: miniMapPos ? undefined : 12, bottom: miniMapPos ? undefined : 12, zIndex:40 }}>
+              <div style={{ position:'relative', background:'rgba(0,0,0,0.0)' }}>
+                <MiniMap style={{ width: miniMapW, height: miniMapH, boxShadow:'0 6px 18px rgba(0,0,0,.35)' }} zoomable pannable />
+                {/* drag handle at header */}
+                <div onMouseDown={(e) => { e.preventDefault(); setDraggingMM(true) }} title="Drag MiniMap" style={{ position:'absolute', left:0, top:-26, padding:'4px 8px', background:'#0f172a', border:'1px solid #223155', borderRadius:6, fontSize:11, cursor:'move', display:'flex', alignItems:'center', gap:6 }}>
+                  MiniMap
+                  <button onClick={(e)=>{ e.stopPropagation(); toggleMiniMapUnlocked() }} style={{fontSize:11}}>Lock</button>
+                  <button onClick={(e)=>{ e.stopPropagation(); cycleMiniMapSize() }} style={{fontSize:11}}>Size</button>
+                  <button onClick={(e)=>{ e.stopPropagation(); resetMiniMap() }} style={{fontSize:11}}>Reset</button>
+                  <button onClick={(e)=>{ e.stopPropagation(); toggleMiniMap() }} style={{fontSize:11}}>Hide</button>
+                </div>
+                {/* resize grip in bottom-right */}
+                <div onMouseDown={(e)=>{ e.preventDefault(); resizeStart.current = { x:e.clientX, y:e.clientY, w: miniMapW, h: miniMapH }; setDraggingMM('resize') }} style={{ position:'absolute', right:-6, bottom:-6, width:14, height:14, cursor:'nwse-resize', background:'linear-gradient(135deg, #2a3c5f, #0f172a)', borderRadius:4, border:'1px solid #223155' }} title="Resize MiniMap" />
+              </div>
+            </div>
+          )
+        )}
+        <Controls position="top-left" showInteractive={true} />
         <Background gap={16} />
       </ReactFlow>
 
-      {contextMenu && (
-        <ul style={{ position:'absolute', top: contextMenu.mouseY, left: contextMenu.mouseX, background:'#222', color:'#fff', padding:'8px', borderRadius:'8px', zIndex:1000, listStyle:'none' }}>
-          {nodeTypesList.map(n => (
-            <li key={n.typeId} style={{ cursor:'pointer', padding:'4px 8px' }} onClick={() => addNodeFromMenu(n.typeId)}>{n.label}</li>
-          ))}
-          <li style={{ cursor:'pointer', padding:'4px 8px', color:'#f87171' }} onClick={() => setContextMenu(null)}>Cancel</li>
-        </ul>
-      )}
+      {/* Bottom-center Zoom controls */}
+      <div style={{ position:'absolute', left:'50%', bottom:10, transform:'translateX(-50%)', background:'#0f172a', border:'1px solid #223155', borderRadius:10, padding:'6px 10px', display:'flex', alignItems:'center', gap:8, zIndex:30 }}>
+        <button onClick={() => applyZoom(zoomLevel - 0.1)} title="Zoom Out">-</button>
+        <input type="range" min={0.5} max={2} step={0.05} value={zoomLevel} onChange={(e)=> applyZoom(parseFloat(e.target.value))} style={{ width:160 }} />
+        <button onClick={() => applyZoom(zoomLevel + 0.1)} title="Zoom In">+</button>
+        <span style={{ width:48, textAlign:'center', fontSize:12, opacity:.8 }}>{Math.round(zoomLevel*100)}%</span>
+        <button onClick={() => applyZoom(1)} title="Reset to 100%">100%</button>
+        <button onClick={triggerFitView} title="Fit to screen">Fit</button>
+      </div>
+
+  {/* Right-click add-node menu disabled */}
 
       {edgeDraft && (
         <div style={{position:'absolute', bottom:10, left:10, background:'#1e293b', padding:8, borderRadius:8, fontSize:12, display:'flex', gap:6}}>

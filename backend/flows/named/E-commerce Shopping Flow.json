@@ -1,0 +1,124 @@
+{
+  "name": "E-commerce Shopping Flow",
+  "description": null,
+  "nodes": [
+    {
+      "id": "trigger-1",
+      "type": "input",
+      "position": {
+        "x": 100.0,
+        "y": 100.0
+      },
+      "data": {
+        "id": "trigger-1",
+        "label": "Request Handler",
+        "type": null,
+        "typeId": "trigger",
+        "emoji": null,
+        "flowName": "default",
+        "config": {
+          "triggerType": "manual",
+          "description": "Handles incoming user requests"
+        }
+      }
+    },
+    {
+      "id": "llm-search-agent",
+      "type": "default",
+      "position": {
+        "x": 300.0,
+        "y": 100.0
+      },
+      "data": {
+        "id": "llm-search-agent",
+        "label": "Search Agent",
+        "type": null,
+        "typeId": "llm",
+        "emoji": null,
+        "flowName": "default",
+        "config": {
+          "provider": "ollama",
+          "model": "gemma3n:e4b",
+          "system": "You are a search specialist for ecommerce domain. Find relevant options based on user criteria.",
+          "prompt": "Search for options based on: {llm-request-parser}\n\nProvide relevant results with details.",
+          "temperature": 0.3
+        }
+      }
+    },
+    {
+      "id": "llm-options-presenter",
+      "type": "default",
+      "position": {
+        "x": 500.0,
+        "y": 100.0
+      },
+      "data": {
+        "id": "llm-options-presenter",
+        "label": "Options Presenter",
+        "type": null,
+        "typeId": "llm",
+        "emoji": null,
+        "flowName": "default",
+        "config": {
+          "provider": "ollama",
+          "model": "gemma3n:e4b",
+          "system": "You are an options presenter. Present choices to users in an appealing, easy-to-compare format.",
+          "prompt": "Present these options to the user: {llm-search-agent}\n\nMake it engaging and easy to compare.",
+          "temperature": 0.4
+        }
+      }
+    },
+    {
+      "id": "llm-confirmation-sender",
+      "type": "default",
+      "position": {
+        "x": 700.0,
+        "y": 100.0
+      },
+      "data": {
+        "id": "llm-confirmation-sender",
+        "label": "Confirmation Sender",
+        "type": null,
+        "typeId": "llm",
+        "emoji": null,
+        "flowName": "default",
+        "config": {
+          "provider": "ollama",
+          "model": "gemma3n:e4b",
+          "system": "You are a confirmation specialist. Send comprehensive confirmations with all necessary details.",
+          "prompt": "Send confirmation for: {llm-payment-processor}\n\nCreate detailed confirmation with all important information.",
+          "temperature": 0.2
+        }
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "source": "trigger-1",
+      "target": "llm-search-agent",
+      "label": null,
+      "sourceHandle": null,
+      "targetHandle": null,
+      "data": {}
+    },
+    {
+      "id": "e2",
+      "source": "llm-search-agent",
+      "target": "llm-options-presenter",
+      "label": null,
+      "sourceHandle": null,
+      "targetHandle": null,
+      "data": {}
+    },
+    {
+      "id": "e3",
+      "source": "llm-options-presenter",
+      "target": "llm-confirmation-sender",
+      "label": null,
+      "sourceHandle": null,
+      "targetHandle": null,
+      "data": {}
+    }
+  ]
+}

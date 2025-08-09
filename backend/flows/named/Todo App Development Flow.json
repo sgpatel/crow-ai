@@ -1,0 +1,383 @@
+{
+  "name": "Todo App Development Flow",
+  "description": null,
+  "nodes": [
+    {
+      "id": "trigger-1",
+      "type": "agent",
+      "position": {
+        "x": 100.0,
+        "y": 100.0
+      },
+      "data": {
+        "id": "trigger-1",
+        "label": "Trigger",
+        "type": "Trigger",
+        "typeId": "trigger",
+        "emoji": "🟢",
+        "flowName": "default",
+        "config": {
+          "code": "input:\"Write a todo applicatio\""
+        }
+      }
+    },
+    {
+      "id": "req-1",
+      "type": "agent",
+      "position": {
+        "x": 400.0,
+        "y": 100.0
+      },
+      "data": {
+        "id": "req-1",
+        "label": "Requirement Intake",
+        "type": "Requirement Intake",
+        "typeId": "requirement",
+        "emoji": "📝",
+        "flowName": "default",
+        "config": {
+          "prompt": "I need a simple Todo application with the following features:\n- Add new todos with title and description\n- Mark todos as complete/incomplete\n- Delete todos\n- Filter todos by status (all, active, completed)\n- Persist data in localStorage\n- Clean, responsive UI using React\n\nThe app should be user-friendly and handle edge cases like empty inputs."
+        }
+      }
+    },
+    {
+      "id": "llm-req",
+      "type": "agent",
+      "position": {
+        "x": 700.0,
+        "y": 100.0
+      },
+      "data": {
+        "id": "llm-req",
+        "label": "Requirements Analyzer",
+        "type": "LLM",
+        "typeId": "llm",
+        "emoji": "🧠",
+        "flowName": "default",
+        "config": {
+          "provider": "ollama",
+          "model": "gemma3n:e4b",
+          "system": "You are a senior business analyst. Extract clear, testable requirements from user stories.",
+          "prompt": "Analyze this requirement and create structured acceptance criteria:\n\n{requirement}\n\nProvide:\n1. Core Features (prioritized list)\n2. Technical Requirements\n3. Acceptance Criteria\n4. Edge Cases to handle\n5. Success Metrics\n\nBe specific and actionable.",
+          "temperature": 0.2
+        }
+      }
+    },
+    {
+      "id": "hld-1",
+      "type": "agent",
+      "position": {
+        "x": 1000.0,
+        "y": 100.0
+      },
+      "data": {
+        "id": "hld-1",
+        "label": "High-Level Design",
+        "type": "High-Level Design",
+        "typeId": "hld",
+        "emoji": "🧱",
+        "flowName": "default",
+        "config": {
+          "prompt": "Create high-level architecture for the analyzed requirements focusing on React component structure, state management, and data flow patterns."
+        }
+      }
+    },
+    {
+      "id": "llm-arch",
+      "type": "agent",
+      "position": {
+        "x": 1300.0,
+        "y": 100.0
+      },
+      "data": {
+        "id": "llm-arch",
+        "label": "Architecture Designer",
+        "type": "LLM",
+        "typeId": "llm",
+        "emoji": "🧠",
+        "flowName": "default",
+        "config": {
+          "provider": "ollama",
+          "model": "gemma3n:e4b",
+          "system": "You are a senior software architect specializing in React applications.",
+          "prompt": "Based on these requirements: {input}\n\nAnd this high-level design: {hld}\n\nCreate a detailed architecture including:\n\n1. Component Hierarchy (with responsibilities)\n2. State Management Strategy\n3. Data Flow Architecture\n4. File Structure\n5. Key Interfaces/Props\n6. Technology Stack Recommendations\n\nFocus on maintainability, testability, and performance.",
+          "temperature": 0.3
+        }
+      }
+    },
+    {
+      "id": "lld-1",
+      "type": "agent",
+      "position": {
+        "x": 1600.0,
+        "y": 100.0
+      },
+      "data": {
+        "id": "lld-1",
+        "label": "Low-Level Design",
+        "type": "Low-Level Design",
+        "typeId": "lld",
+        "emoji": "📐",
+        "flowName": "default",
+        "config": {
+          "prompt": "Generate detailed component specifications, interfaces, and implementation guidelines based on the architecture design."
+        }
+      }
+    },
+    {
+      "id": "llm-detail",
+      "type": "agent",
+      "position": {
+        "x": 1900.0,
+        "y": 100.0
+      },
+      "data": {
+        "id": "llm-detail",
+        "label": "Detail Designer",
+        "type": "LLM",
+        "typeId": "llm",
+        "emoji": "🧠",
+        "flowName": "default",
+        "config": {
+          "provider": "ollama",
+          "model": "gemma3n:e4b",
+          "system": "You are a senior frontend developer. Create detailed component specifications.",
+          "prompt": "Based on this architecture: {input}\n\nAnd this low-level design: {lld}\n\nProvide detailed specifications:\n\n1. Component API Designs (props, state, methods)\n2. Data Models & TypeScript interfaces\n3. Utility Functions needed\n4. State Management implementation details\n5. Event Handling patterns\n6. Validation & Error Handling\n7. Performance optimizations\n\nInclude code snippets for key interfaces.",
+          "temperature": 0.2
+        }
+      }
+    },
+    {
+      "id": "coding-1",
+      "type": "agent",
+      "position": {
+        "x": 100.0,
+        "y": 400.0
+      },
+      "data": {
+        "id": "coding-1",
+        "label": "Coding",
+        "type": "Coding",
+        "typeId": "coding",
+        "emoji": "💻",
+        "flowName": "default",
+        "config": {
+          "prompt": "Implement the React Todo application based on the detailed specifications, creating production-ready code with proper error handling and optimization."
+        }
+      }
+    },
+    {
+      "id": "llm-code",
+      "type": "agent",
+      "position": {
+        "x": 400.0,
+        "y": 400.0
+      },
+      "data": {
+        "id": "llm-code",
+        "label": "Code Generator",
+        "type": "LLM",
+        "typeId": "llm",
+        "emoji": "🧠",
+        "flowName": "default",
+        "config": {
+          "provider": "ollama",
+          "model": "gemma3n:e4b",
+          "system": "You are an expert React developer. Write clean, production-ready code.",
+          "prompt": "Based on these specifications: {input}\n\nAnd coding requirements: {coding}\n\nGenerate complete React application code:\n\n1. Main App component with routing\n2. TodoList component with CRUD operations\n3. TodoItem component with toggle/delete\n4. TodoForm for adding new items\n5. TodoFilter for status filtering\n6. Custom hooks for localStorage persistence\n7. Proper TypeScript types\n8. CSS modules for styling\n9. Error boundaries\n10. Loading states\n\nInclude package.json dependencies and setup instructions.",
+          "temperature": 0.1
+        }
+      }
+    },
+    {
+      "id": "junit-1",
+      "type": "agent",
+      "position": {
+        "x": 700.0,
+        "y": 400.0
+      },
+      "data": {
+        "id": "junit-1",
+        "label": "JUnit Writer",
+        "type": "JUnit Writer",
+        "typeId": "junit",
+        "emoji": "🧪",
+        "flowName": "default",
+        "config": {
+          "prompt": "Create comprehensive unit tests for all components and custom hooks using Jest and React Testing Library."
+        }
+      }
+    },
+    {
+      "id": "llm-test",
+      "type": "agent",
+      "position": {
+        "x": 1000.0,
+        "y": 400.0
+      },
+      "data": {
+        "id": "llm-test",
+        "label": "Test Generator",
+        "type": "LLM",
+        "typeId": "llm",
+        "emoji": "🧠",
+        "flowName": "default",
+        "config": {
+          "provider": "ollama",
+          "model": "gemma3n:e4b",
+          "system": "You are a QA engineer specializing in React testing with Jest and RTL.",
+          "prompt": "Based on this code: {input}\n\nAnd these test requirements: {junit}\n\nGenerate comprehensive test suites:\n\n1. Unit tests for each component\n2. Integration tests for CRUD operations  \n3. Custom hook tests\n4. Edge case testing\n5. Accessibility tests\n6. Performance tests\n7. Mock implementations for localStorage\n8. Test utilities and setup\n9. Coverage requirements\n10. CI/CD test pipeline config\n\nUse Jest, React Testing Library, and modern testing practices.",
+          "temperature": 0.2
+        }
+      }
+    },
+    {
+      "id": "qa-1",
+      "type": "agent",
+      "position": {
+        "x": 1300.0,
+        "y": 400.0
+      },
+      "data": {
+        "id": "qa-1",
+        "label": "QA Automation",
+        "type": "QA Automation",
+        "typeId": "qa",
+        "emoji": "🤖",
+        "flowName": "default",
+        "config": {
+          "prompt": "Create end-to-end testing strategy and automation scripts using Playwright or Cypress for the Todo application."
+        }
+      }
+    },
+    {
+      "id": "review-1",
+      "type": "agent",
+      "position": {
+        "x": 1600.0,
+        "y": 400.0
+      },
+      "data": {
+        "id": "review-1",
+        "label": "Feature Review",
+        "type": "Feature Review",
+        "typeId": "review",
+        "emoji": "🔎",
+        "flowName": "default",
+        "config": {
+          "prompt": "Conduct comprehensive code review and feature validation against original requirements, providing improvement recommendations."
+        }
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "source": "trigger-1",
+      "target": "req-1",
+      "label": null,
+      "sourceHandle": null,
+      "targetHandle": null,
+      "data": {}
+    },
+    {
+      "id": "e2",
+      "source": "req-1",
+      "target": "llm-req",
+      "label": null,
+      "sourceHandle": null,
+      "targetHandle": null,
+      "data": {}
+    },
+    {
+      "id": "e3",
+      "source": "llm-req",
+      "target": "hld-1",
+      "label": null,
+      "sourceHandle": null,
+      "targetHandle": null,
+      "data": {}
+    },
+    {
+      "id": "e4",
+      "source": "hld-1",
+      "target": "llm-arch",
+      "label": null,
+      "sourceHandle": null,
+      "targetHandle": null,
+      "data": {}
+    },
+    {
+      "id": "e5",
+      "source": "llm-arch",
+      "target": "lld-1",
+      "label": null,
+      "sourceHandle": null,
+      "targetHandle": null,
+      "data": {}
+    },
+    {
+      "id": "e6",
+      "source": "lld-1",
+      "target": "llm-detail",
+      "label": null,
+      "sourceHandle": null,
+      "targetHandle": null,
+      "data": {}
+    },
+    {
+      "id": "e7",
+      "source": "llm-detail",
+      "target": "coding-1",
+      "label": null,
+      "sourceHandle": null,
+      "targetHandle": null,
+      "data": {}
+    },
+    {
+      "id": "e8",
+      "source": "coding-1",
+      "target": "llm-code",
+      "label": null,
+      "sourceHandle": null,
+      "targetHandle": null,
+      "data": {}
+    },
+    {
+      "id": "e9",
+      "source": "llm-code",
+      "target": "junit-1",
+      "label": null,
+      "sourceHandle": null,
+      "targetHandle": null,
+      "data": {}
+    },
+    {
+      "id": "e10",
+      "source": "junit-1",
+      "target": "llm-test",
+      "label": null,
+      "sourceHandle": null,
+      "targetHandle": null,
+      "data": {}
+    },
+    {
+      "id": "e11",
+      "source": "llm-test",
+      "target": "qa-1",
+      "label": null,
+      "sourceHandle": null,
+      "targetHandle": null,
+      "data": {}
+    },
+    {
+      "id": "e12",
+      "source": "qa-1",
+      "target": "review-1",
+      "label": null,
+      "sourceHandle": null,
+      "targetHandle": null,
+      "data": {}
+    }
+  ]
+}

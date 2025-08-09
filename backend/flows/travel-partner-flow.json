@@ -1,0 +1,355 @@
+{
+  "name": "Travel Partner Flow",
+  "description": "Complete travel booking pipeline with hotel search, cab booking, and itinerary generation",
+  "nodes": [
+    {
+      "id": "trigger-1",
+      "type": "input",
+      "position": { "x": 100, "y": 100 },
+      "data": {
+        "label": "Customer Request",
+        "typeId": "trigger",
+        "config": {
+          "triggerType": "manual",
+          "description": "Customer travel booking request with destination, dates, preferences"
+        }
+      }
+    },
+    {
+      "id": "llm-parse-request",
+      "type": "default",
+      "position": { "x": 300, "y": 100 },
+      "data": {
+        "label": "Request Parser",
+        "typeId": "llm",
+        "config": {
+          "provider": "ollama",
+          "model": "gemma3n:e4b",
+          "system": "You are a travel booking assistant. Parse customer travel requests and extract structured information.",
+          "prompt": "Parse this travel request and extract key information: {input}\n\nExtract and format as JSON:\n{\n  \"destination\": \"city, country\",\n  \"check_in_date\": \"YYYY-MM-DD\",\n  \"check_out_date\": \"YYYY-MM-DD\",\n  \"guests\": number,\n  \"budget_max\": number,\n  \"hotel_preferences\": [\"preference1\", \"preference2\"],\n  \"transport_needed\": boolean,\n  \"special_requests\": \"any special needs\"\n}",
+          "temperature": 0.2
+        }
+      }
+    },
+    {
+      "id": "http-hotel-search",
+      "type": "default",
+      "position": { "x": 500, "y": 100 },
+      "data": {
+        "label": "Hotel Search API",
+        "typeId": "http",
+        "config": {
+          "method": "POST",
+          "url": "https://api.booking.com/v1/hotels/search",
+          "headers": {
+            "Content-Type": "application/json",
+            "Authorization": "Bearer {api_key}"
+          },
+          "body": {
+            "destination": "{destination}",
+            "check_in": "{check_in_date}",
+            "check_out": "{check_out_date}",
+            "guests": "{guests}",
+            "max_price": "{budget_max}"
+          }
+        }
+      }
+    },
+    {
+      "id": "llm-analyze-hotels",
+      "type": "default",
+      "position": { "x": 700, "y": 100 },
+      "data": {
+        "label": "Hotel Analyzer",
+        "typeId": "llm",
+        "config": {
+          "provider": "ollama",
+          "model": "gemma3n:e4b",
+          "system": "You are a hotel booking specialist. Analyze hotel search results and recommend the best options based on customer preferences.",
+          "prompt": "Customer preferences: {input}\n\nAvailable hotels: {http}\n\nAnalyze the hotels and provide:\n1. Top 3 recommendations with reasons\n2. Price comparison\n3. Amenities matching customer preferences\n4. Location advantages\n\nFormat as structured recommendation with hotel_id, name, price, rating, and recommendation_reason.",
+          "temperature": 0.3
+        }
+      }
+    },
+    {
+      "id": "condition-hotel-approval",
+      "type": "default",
+      "position": { "x": 900, "y": 100 },
+      "data": {
+        "label": "Hotel Selection",
+        "typeId": "condition",
+        "config": {
+          "condition": "ctx.get('hotel_approved', True)",
+          "description": "Check if customer approves hotel recommendation"
+        }
+      }
+    },
+    {
+      "id": "http-hotel-booking",
+      "type": "default",
+      "position": { "x": 1100, "y": 100 },
+      "data": {
+        "label": "Book Hotel",
+        "typeId": "http",
+        "config": {
+          "method": "POST",
+          "url": "https://api.booking.com/v1/reservations",
+          "headers": {
+            "Content-Type": "application/json",
+            "Authorization": "Bearer {api_key}"
+          },
+          "body": {
+            "hotel_id": "{selected_hotel_id}",
+            "check_in": "{check_in_date}",
+            "check_out": "{check_out_date}",
+            "guests": "{guests}",
+            "customer_info": "{customer_details}"
+          }
+        }
+      }
+    },
+    {
+      "id": "llm-transport-search",
+      "type": "default",
+      "position": { "x": 1300, "y": 100 },
+      "data": {
+        "label": "Transport Coordinator",
+        "typeId": "llm",
+        "config": {
+          "provider": "ollama",
+          "model": "gemma3n:e4b",
+          "system": "You are a transportation booking specialist. Plan optimal transport options for travelers including airport transfers and local transportation.",
+          "prompt": "Travel details: {input}\nHotel booking: {http}\n\nPlan transportation:\n1. Airport to hotel transfer on {check_in_date}\n2. Local transportation options during stay\n3. Hotel to airport transfer on {check_out_date}\n\nConsider:\n- Flight arrival/departure times\n- Hotel location\n- Cost efficiency\n- Comfort preferences\n\nProvide specific recommendations with timing, costs, and booking details.",
+          "temperature": 0.2
+        }
+      }
+    },
+    {
+      "id": "http-cab-booking",
+      "type": "default",
+      "position": { "x": 1500, "y": 100 },
+      "data": {
+        "label": "Book Transportation",
+        "typeId": "http",
+        "config": {
+          "method": "POST",
+          "url": "https://api.uber.com/v1/ride-bookings",
+          "headers": {
+            "Content-Type": "application/json",
+            "Authorization": "Bearer {uber_api_key}"
+          },
+          "body": {
+            "pickup_location": "{airport_code}",
+            "destination": "{hotel_address}",
+            "pickup_time": "{arrival_time}",
+            "passengers": "{guests}",
+            "ride_type": "comfort"
+          }
+        }
+      }
+    },
+    {
+      "id": "llm-itinerary-generator",
+      "type": "default",
+      "position": { "x": 1700, "y": 100 },
+      "data": {
+        "label": "Itinerary Generator",
+        "typeId": "llm",
+        "config": {
+          "provider": "ollama",
+          "model": "gemma3n:e4b",
+          "system": "You are a professional travel itinerary specialist. Create comprehensive, well-formatted travel itineraries with all booking details, timing, and helpful information.",
+          "prompt": "Create a complete travel itinerary:\n\nCustomer Request: {trigger}\nHotel Booking: {http}\nTransport Bookings: {http}\nRecommendations: {input}\n\nGenerate a professional itinerary including:\n\n# TRAVEL ITINERARY\n\n## Trip Overview\n- Destination: {destination}\n- Dates: {check_in_date} to {check_out_date}\n- Guests: {guests}\n\n## Hotel Details\n- Hotel name, address, check-in/out times\n- Confirmation number\n- Amenities and contact info\n\n## Transportation Schedule\n- Airport transfers with timing\n- Local transport options\n- Confirmation numbers\n\n## Daily Schedule\n- Suggested activities and timing\n- Restaurant recommendations\n- Local attractions\n\n## Important Information\n- Weather forecast\n- Local customs and tips\n- Emergency contacts\n- Currency and payment info\n\n## Contact Information\n- 24/7 travel support\n- Local emergency numbers\n\nFormat as a professional, easy-to-read itinerary suitable for mobile viewing.",
+          "temperature": 0.4
+        }
+      }
+    },
+    {
+      "id": "http-send-email",
+      "type": "default",
+      "position": { "x": 1900, "y": 100 },
+      "data": {
+        "label": "Send Itinerary",
+        "typeId": "http",
+        "config": {
+          "method": "POST",
+          "url": "https://api.sendgrid.com/v3/mail/send",
+          "headers": {
+            "Content-Type": "application/json",
+            "Authorization": "Bearer {sendgrid_api_key}"
+          },
+          "body": {
+            "personalizations": [
+              {
+                "to": [{"email": "{customer_email}"}],
+                "subject": "Your Complete Travel Itinerary - {destination}"
+              }
+            ],
+            "from": {"email": "travel@yourcompany.com", "name": "Travel Partner"},
+            "content": [
+              {
+                "type": "text/html",
+                "value": "<pre>{input}</pre>"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "http-sms-notification",
+      "type": "default",
+      "position": { "x": 2100, "y": 100 },
+      "data": {
+        "label": "SMS Confirmation",
+        "typeId": "http",
+        "config": {
+          "method": "POST",
+          "url": "https://api.twilio.com/2010-04-01/Accounts/{account_sid}/Messages.json",
+          "headers": {
+            "Content-Type": "application/x-www-form-urlencoded",
+            "Authorization": "Basic {twilio_auth}"
+          },
+          "body": {
+            "To": "{customer_phone}",
+            "From": "{twilio_phone}",
+            "Body": "🏨 Your travel booking is confirmed! Check your email for complete itinerary. Hotel: {hotel_name}, Dates: {check_in_date} to {check_out_date}. 24/7 Support: +1-800-TRAVEL"
+          }
+        }
+      }
+    },
+    {
+      "id": "vector-store-trip",
+      "type": "default",
+      "position": { "x": 2300, "y": 100 },
+      "data": {
+        "label": "Store Trip Data",
+        "typeId": "vector_upsert",
+        "config": {
+          "id": "trip_{customer_id}_{check_in_date}",
+          "text": "Trip to {destination} from {check_in_date} to {check_out_date}. Hotel: {hotel_name}. Customer preferences and full itinerary stored for future reference and personalized recommendations.",
+          "payload": {
+            "customer_id": "{customer_id}",
+            "destination": "{destination}",
+            "dates": "{check_in_date} to {check_out_date}",
+            "hotel_booking": "{hotel_confirmation}",
+            "transport_booking": "{transport_confirmation}",
+            "preferences": "{hotel_preferences}"
+          }
+        }
+      }
+    },
+    {
+      "id": "acp-notify-support",
+      "type": "default",
+      "position": { "x": 2500, "y": 100 },
+      "data": {
+        "label": "Notify Support Team",
+        "typeId": "acp_send",
+        "config": {
+          "to": "support_team",
+          "message": {
+            "type": "booking_completed",
+            "customer_id": "{customer_id}",
+            "trip_id": "trip_{customer_id}_{check_in_date}",
+            "destination": "{destination}",
+            "status": "confirmed",
+            "requires_follow_up": false
+          }
+        }
+      }
+    },
+    {
+      "id": "final-confirmation",
+      "type": "output",
+      "position": { "x": 2700, "y": 100 },
+      "data": {
+        "label": "Booking Complete",
+        "typeId": "default",
+        "config": {
+          "message": "Travel booking completed successfully! Customer has been notified via email and SMS. All trip data stored for future reference."
+        }
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "source": "trigger-1",
+      "target": "llm-parse-request",
+      "type": "default"
+    },
+    {
+      "id": "e2", 
+      "source": "llm-parse-request",
+      "target": "http-hotel-search",
+      "type": "default"
+    },
+    {
+      "id": "e3",
+      "source": "http-hotel-search", 
+      "target": "llm-analyze-hotels",
+      "type": "default"
+    },
+    {
+      "id": "e4",
+      "source": "llm-analyze-hotels",
+      "target": "condition-hotel-approval", 
+      "type": "default"
+    },
+    {
+      "id": "e5",
+      "source": "condition-hotel-approval",
+      "target": "http-hotel-booking",
+      "type": "default"
+    },
+    {
+      "id": "e6",
+      "source": "http-hotel-booking",
+      "target": "llm-transport-search",
+      "type": "default"
+    },
+    {
+      "id": "e7",
+      "source": "llm-transport-search",
+      "target": "http-cab-booking",
+      "type": "default"
+    },
+    {
+      "id": "e8",
+      "source": "http-cab-booking",
+      "target": "llm-itinerary-generator",
+      "type": "default"
+    },
+    {
+      "id": "e9",
+      "source": "llm-itinerary-generator",
+      "target": "http-send-email",
+      "type": "default"
+    },
+    {
+      "id": "e10",
+      "source": "http-send-email",
+      "target": "http-sms-notification",
+      "type": "default"
+    },
+    {
+      "id": "e11",
+      "source": "http-sms-notification",
+      "target": "vector-store-trip",
+      "type": "default"
+    },
+    {
+      "id": "e12",
+      "source": "vector-store-trip",
+      "target": "acp-notify-support",
+      "type": "default"
+    },
+    {
+      "id": "e13",
+      "source": "acp-notify-support",
+      "target": "final-confirmation",
+      "type": "default"
+    }
+  ]
+}

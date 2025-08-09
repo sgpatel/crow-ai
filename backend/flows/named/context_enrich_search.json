@@ -1,0 +1,19 @@
+{
+  "name": "context_enrich_search",
+  "description": "Vector search with conditional enrichment and MCP memory persistence.",
+  "nodes": [
+    {"id":"s_trig","type":"agent","position":{"x":100,"y":80},"data":{"id":"s_trig","label":"Trigger","type":"Trigger","typeId":"trigger","emoji":"🟢","flowName":"search","config":{}}},
+    {"id":"s_query","type":"agent","position":{"x":360,"y":80},"data":{"id":"s_query","label":"Vector Query","type":"Vector Query","typeId":"vector_query","emoji":"🧭","flowName":"search","config":{"text":"microservice error handling"}}},
+    {"id":"s_branch","type":"agent","position":{"x":620,"y":80},"data":{"id":"s_branch","label":"Branching","type":"Branching","typeId":"branching","emoji":"🌿","flowName":"search","config":{}}},
+    {"id":"s_upsert","type":"agent","position":{"x":880,"y":40},"data":{"id":"s_upsert","label":"Vector Upsert","type":"Vector Upsert","typeId":"vector_upsert","emoji":"🧩","flowName":"search","config":{"id":"doc-new","text":"New related content to enrich results."}}},
+    {"id":"s_mcpw","type":"agent","position":{"x":880,"y":160},"data":{"id":"s_mcpw","label":"MCP Write","type":"MCP Write","typeId":"mcp_write","emoji":"🧬","flowName":"search","config":{"sessionId":"searchCtx","key":"lastQuery"}}},
+    {"id":"s_read","type":"agent","position":{"x":1140,"y":160},"data":{"id":"s_read","label":"MCP Read","type":"MCP Read","typeId":"mcp_read","emoji":"🧬","flowName":"search","config":{"sessionId":"searchCtx"}}}
+  ],
+  "edges": [
+    {"id":"s1","source":"s_trig","target":"s_query"},
+    {"id":"s2","source":"s_query","target":"s_branch"},
+    {"id":"s3","source":"s_branch","target":"s_upsert","label":"false"},
+    {"id":"s4","source":"s_branch","target":"s_mcpw","label":"true"},
+    {"id":"s5","source":"s_mcpw","target":"s_read"}
+  ]
+}

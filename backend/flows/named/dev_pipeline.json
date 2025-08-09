@@ -1,0 +1,23 @@
+{
+  "name": "dev_pipeline",
+  "description": "End-to-end software feature development pipeline from trigger to review.",
+  "nodes": [
+    {"id":"n_trig","type":"agent","position":{"x":100,"y":80},"data":{"id":"n_trig","label":"Trigger","type":"Trigger","typeId":"trigger","emoji":"🟢","flowName":"dev","config":{}}},
+    {"id":"n_req","type":"agent","position":{"x":360,"y":80},"data":{"id":"n_req","label":"Requirement Intake","type":"Requirement Intake","typeId":"requirement","emoji":"📝","flowName":"dev","config":{}}},
+    {"id":"n_hld","type":"agent","position":{"x":620,"y":80},"data":{"id":"n_hld","label":"High-Level Design","type":"High-Level Design","typeId":"hld","emoji":"🧱","flowName":"dev","config":{}}},
+    {"id":"n_lld","type":"agent","position":{"x":880,"y":80},"data":{"id":"n_lld","label":"Low-Level Design","type":"Low-Level Design","typeId":"lld","emoji":"📐","flowName":"dev","config":{}}},
+    {"id":"n_code","type":"agent","position":{"x":1140,"y":80},"data":{"id":"n_code","label":"Coding","type":"Coding","typeId":"coding","emoji":"💻","flowName":"dev","config":{"prompt":"Generate implementation based on LLD."}}},
+    {"id":"n_test","type":"agent","position":{"x":1400,"y":80},"data":{"id":"n_test","label":"JUnit Writer","type":"JUnit Writer","typeId":"junit","emoji":"🧪","flowName":"dev","config":{}}},
+    {"id":"n_qa","type":"agent","position":{"x":1660,"y":80},"data":{"id":"n_qa","label":"QA Automation","type":"QA Automation","typeId":"qa","emoji":"🤖","flowName":"dev","config":{}}},
+    {"id":"n_rev","type":"agent","position":{"x":1920,"y":80},"data":{"id":"n_rev","label":"Feature Review","type":"Feature Review","typeId":"review","emoji":"🔎","flowName":"dev","config":{}}}
+  ],
+  "edges": [
+    {"id":"e1","source":"n_trig","target":"n_req"},
+    {"id":"e2","source":"n_req","target":"n_hld"},
+    {"id":"e3","source":"n_hld","target":"n_lld"},
+    {"id":"e4","source":"n_lld","target":"n_code"},
+    {"id":"e5","source":"n_code","target":"n_test"},
+    {"id":"e6","source":"n_test","target":"n_qa"},
+    {"id":"e7","source":"n_qa","target":"n_rev"}
+  ]
+}

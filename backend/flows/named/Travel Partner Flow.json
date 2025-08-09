@@ -1,0 +1,187 @@
+{
+  "name": "Travel Partner Flow",
+  "description": "Complete travel booking pipeline with hotel search, cab booking, and itinerary generation",
+  "nodes": [
+    {
+      "id": "trigger-1",
+      "type": "agent",
+      "position": {
+        "x": 100.0,
+        "y": 100.0
+      },
+      "data": {
+        "id": "trigger-1",
+        "label": "Customer Request",
+        "type": "Trigger",
+        "typeId": "trigger",
+        "emoji": "✈️",
+        "flowName": "default",
+        "config": {
+          "code": "input:\"Hi! I need to book a trip to Tokyo, Japan for 2 people. We are arriving on March 15th, 2025 and departing March 20th, 2025. Our budget is up to $300 per night for hotels. We prefer hotels with spa facilities and good restaurants nearby. We will need airport transfers and some local transportation. My email is john.doe@email.com and phone is +1-555-0123. This is for our anniversary celebration!\""
+        }
+      }
+    },
+    {
+      "id": "llm-parse-request",
+      "type": "agent",
+      "position": {
+        "x": 400.0,
+        "y": 100.0
+      },
+      "data": {
+        "id": "llm-parse-request",
+        "label": "Request Parser",
+        "type": "LLM",
+        "typeId": "llm",
+        "emoji": "📋",
+        "flowName": "default",
+        "config": {
+          "provider": "ollama",
+          "model": "gemma3n:e4b",
+          "system": "You are a travel booking assistant. Parse customer travel requests and extract structured information.",
+          "prompt": "Parse this travel request and extract key information: {input}\n\nExtract and format as JSON:\n{\n  \"destination\": \"city, country\",\n  \"check_in_date\": \"YYYY-MM-DD\",\n  \"check_out_date\": \"YYYY-MM-DD\",\n  \"guests\": number,\n  \"budget_max\": number,\n  \"hotel_preferences\": [\"preference1\", \"preference2\"],\n  \"transport_needed\": boolean,\n  \"special_requests\": \"any special needs\",\n  \"customer_email\": \"email\",\n  \"customer_phone\": \"phone\"\n}",
+          "temperature": 0.2
+        }
+      }
+    },
+    {
+      "id": "llm-hotel-search",
+      "type": "agent",
+      "position": {
+        "x": 700.0,
+        "y": 100.0
+      },
+      "data": {
+        "id": "llm-hotel-search",
+        "label": "Hotel Searcher",
+        "type": "LLM",
+        "typeId": "llm",
+        "emoji": "🏨",
+        "flowName": "default",
+        "config": {
+          "provider": "ollama",
+          "model": "gemma3n:e4b",
+          "system": "You are a hotel booking specialist. Find and recommend the best hotels based on customer preferences and simulate realistic hotel availability.",
+          "prompt": "Customer travel details: {input}\n\nSimulate searching for hotels in {destination} for {guests} guests from {check_in_date} to {check_out_date} with budget up to ${budget_max}/night.\n\nPreferences: {hotel_preferences}\n\nProvide 3 realistic hotel options:\n\n1. **Premium Option** (near budget max)\n2. **Mid-range Option** (good value)\n3. **Budget-friendly Option** (lowest cost)\n\nFor each hotel include:\n- Hotel name and location\n- Nightly rate\n- Star rating\n- Key amenities matching preferences\n- Distance from airport/city center\n- Guest review score\n- Availability confirmation\n- Booking reference ID\n\nRecommend the best option based on customer preferences.",
+          "temperature": 0.3
+        }
+      }
+    },
+    {
+      "id": "llm-transport-coordinator",
+      "type": "agent",
+      "position": {
+        "x": 1000.0,
+        "y": 100.0
+      },
+      "data": {
+        "id": "llm-transport-coordinator",
+        "label": "Transport Coordinator",
+        "type": "LLM",
+        "typeId": "llm",
+        "emoji": "🚗",
+        "flowName": "default",
+        "config": {
+          "provider": "ollama",
+          "model": "gemma3n:e4b",
+          "system": "You are a transportation specialist. Plan comprehensive transport solutions including airport transfers and local transportation options.",
+          "prompt": "Travel details: {input}\nRecommended hotel: {llm-hotel-search}\n\nPlan complete transportation for {guests} guests:\n\n**AIRPORT TRANSFERS:**\n1. Arrival transfer: Airport → Hotel on {check_in_date}\n2. Departure transfer: Hotel → Airport on {check_out_date}\n\n**LOCAL TRANSPORTATION:**\n- Daily transportation options\n- Tourist area access\n- Shopping district connections\n\n**OPTIONS TO PROVIDE:**\n- Private car/taxi services\n- Hotel shuttle availability \n- Public transport passes\n- Rental car options\n- Ride-sharing apps\n\nFor each option include:\n- Service type and provider\n- Cost estimate\n- Duration/schedule\n- Booking confirmation\n- Contact information\n- Special notes (wheelchair access, etc.)\n\nRecommend the best combination based on budget and convenience.",
+          "temperature": 0.2
+        }
+      }
+    },
+    {
+      "id": "llm-itinerary-generator",
+      "type": "agent",
+      "position": {
+        "x": 1300.0,
+        "y": 100.0
+      },
+      "data": {
+        "id": "llm-itinerary-generator",
+        "label": "Itinerary Generator",
+        "type": "LLM",
+        "typeId": "llm",
+        "emoji": "📅",
+        "flowName": "default",
+        "config": {
+          "provider": "ollama",
+          "model": "gemma3n:e4b",
+          "system": "You are a professional travel itinerary specialist. Create comprehensive, well-formatted travel itineraries with all booking details, timing, and helpful local information.",
+          "prompt": "Create a complete travel itinerary:\n\n**Customer Request:** {trigger-1}\n**Parsed Details:** {llm-parse-request}\n**Hotel Booking:** {llm-hotel-search}\n**Transport Arrangements:** {llm-transport-coordinator}\n\nGenerate a professional, detailed itinerary:\n\n# 🌟 TRAVEL ITINERARY - {destination}\n## {check_in_date} to {check_out_date} | {guests} Guests\n\n---\n\n## 📍 TRIP OVERVIEW\n- **Destination:** {destination}\n- **Duration:** {nights} nights\n- **Celebration:** Anniversary trip ✨\n- **Total Guests:** {guests}\n\n## 🏨 ACCOMMODATION\n**Hotel:** [Recommended hotel name]\n- **Address:** [Hotel address]\n- **Check-in:** {check_in_date} at 3:00 PM\n- **Check-out:** {check_out_date} at 11:00 AM\n- **Rate:** $[X]/night\n- **Amenities:** [Spa, restaurant, etc.]\n- **Confirmation:** HTL-{confirmation_number}\n- **Contact:** +[hotel_phone]\n\n## 🚗 TRANSPORTATION\n**Airport Transfers:**\n- **Arrival:** [Date/Time] - [Service] to hotel\n- **Departure:** [Date/Time] - [Service] to airport\n- **Confirmation:** TRN-{confirmation_number}\n\n**Local Transport:** [Options and passes]\n\n## 📅 DAILY SCHEDULE\n\n### Day 1 - {check_in_date}\n- **14:30** - Flight arrival at [Airport]\n- **15:30** - Airport transfer pickup\n- **16:30** - Hotel check-in\n- **19:00** - Welcome dinner recommendation\n\n### Day 2-4 - [Dates]\n- **Morning:** [Activity suggestions]\n- **Afternoon:** [Local attractions]\n- **Evening:** [Dining recommendations]\n\n### Day 5 - {check_out_date}\n- **09:00** - Hotel checkout\n- **16:00** - Airport transfer\n- **18:45** - Flight departure\n\n## 🍽️ DINING RECOMMENDATIONS\n[Restaurant suggestions with cuisine types and locations]\n\n## 🎯 MUST-SEE ATTRACTIONS\n[Top 5 attractions with brief descriptions]\n\n## 💡 TRAVEL TIPS\n- **Currency:** [Local currency and exchange tips]\n- **Weather:** [Expected weather and packing suggestions]\n- **Culture:** [Local customs and etiquette]\n- **Language:** [Basic phrases]\n- **Tipping:** [Local tipping customs]\n\n## 📞 IMPORTANT CONTACTS\n- **24/7 Travel Support:** +1-800-TRAVEL\n- **Hotel Direct:** [Hotel phone]\n- **Transport Service:** [Transport contact]\n- **Emergency:** [Local emergency numbers]\n- **Embassy:** [Embassy contact if international]\n\n## 📱 USEFUL APPS\n- [Transportation apps]\n- [Translation apps]\n- [Local guide apps]\n\n---\n\n**Have an amazing anniversary celebration! 💕**\n\n*This itinerary was personalized for your preferences. Contact us anytime for adjustments or assistance.*",
+          "temperature": 0.4
+        }
+      }
+    },
+    {
+      "id": "llm-confirmation-sender",
+      "type": "agent",
+      "position": {
+        "x": 1600.0,
+        "y": 100.0
+      },
+      "data": {
+        "id": "llm-confirmation-sender",
+        "label": "Confirmation Sender",
+        "type": "LLM",
+        "typeId": "llm",
+        "emoji": "📧",
+        "flowName": "default",
+        "config": {
+          "provider": "ollama",
+          "model": "gemma3n:e4b",
+          "system": "You are a customer service specialist. Create professional booking confirmations and notifications for travel services.",
+          "prompt": "Generate booking confirmation messages:\n\n**Customer Details:** {llm-parse-request}\n**Complete Itinerary:** {llm-itinerary-generator}\n\n**EMAIL CONFIRMATION:**\nSubject: ✈️ Your Tokyo Anniversary Trip is Confirmed! - Booking #{booking_id}\n\nDear John and Sarah,\n\n🎉 Congratulations! Your anniversary trip to Tokyo is fully confirmed and ready!\n\n**BOOKING SUMMARY:**\n- Destination: Tokyo, Japan\n- Dates: March 15-20, 2025\n- Hotel: [Hotel name with spa facilities]\n- Transfers: Airport pickup/dropoff included\n- Confirmation: TRV-2025-{booking_id}\n\n📱 **WHAT'S NEXT:**\n1. Save this confirmation email\n2. Check your detailed itinerary (attached)\n3. Download our travel app for updates\n4. Contact us for any changes\n\n**QUICK CHECKLIST:**\n✅ Passport valid through Sept 2025\n✅ Travel insurance recommended\n✅ Airport arrival 2 hours early\n✅ Hotel check-in after 3:00 PM\n\n**24/7 SUPPORT:**\nCall/Text: +1-800-TRAVEL\nEmail: support@travelpartner.com\n\n**SMS NOTIFICATION:**\n🏨 CONFIRMED! Your Tokyo anniversary trip (Mar 15-20) is booked! Hotel with spa ✅ Airport transfers ✅ Full itinerary emailed. Questions? Call +1-800-TRAVEL. Booking: TRV-2025-{booking_id}\n\n**SUPPORT TEAM NOTIFICATION:**\nNew booking TRV-2025-{booking_id} completed:\n- Customer: John & Sarah Doe\n- Destination: Tokyo\n- Dates: 2025-03-15 to 2025-03-20\n- Hotel: Premium spa hotel\n- Transport: Full transfers\n- Special: Anniversary celebration\n- Status: All confirmed ✅\n- Follow-up: 7 days before travel\n\nEverything is perfectly arranged for their special celebration! 🥳",
+          "temperature": 0.3
+        }
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "source": "trigger-1",
+      "target": "llm-parse-request",
+      "label": null,
+      "sourceHandle": null,
+      "targetHandle": null,
+      "data": {}
+    },
+    {
+      "id": "e2",
+      "source": "llm-parse-request",
+      "target": "llm-hotel-search",
+      "label": null,
+      "sourceHandle": null,
+      "targetHandle": null,
+      "data": {}
+    },
+    {
+      "id": "e3",
+      "source": "llm-hotel-search",
+      "target": "llm-transport-coordinator",
+      "label": null,
+      "sourceHandle": null,
+      "targetHandle": null,
+      "data": {}
+    },
+    {
+      "id": "e4",
+      "source": "llm-transport-coordinator",
+      "target": "llm-itinerary-generator",
+      "label": null,
+      "sourceHandle": null,
+      "targetHandle": null,
+      "data": {}
+    },
+    {
+      "id": "e5",
+      "source": "llm-itinerary-generator",
+      "target": "llm-confirmation-sender",
+      "label": null,
+      "sourceHandle": null,
+      "targetHandle": null,
+      "data": {}
+    }
+  ]
+}

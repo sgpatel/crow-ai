@@ -1,0 +1,214 @@
+{
+  "name": "Agentic Hotel Booking Flow",
+  "description": "Complete hotel booking workflow with budget-based search, customer selection, booking confirmation, and payment processing",
+  "nodes": [
+    {
+      "id": "hotel-request-trigger",
+      "type": "input",
+      "position": {
+        "x": 100,
+        "y": 100
+      },
+      "data": {
+        "id": "hotel-request-trigger",
+        "label": "Hotel Request Trigger",
+        "typeId": "trigger",
+        "config": {
+          "triggerType": "manual",
+          "description": "Hotel booking request trigger"
+        }
+      }
+    },
+    {
+      "id": "hotel-request-parser",
+      "type": "default",
+      "position": {
+        "x": 300,
+        "y": 100
+      },
+      "data": {
+        "id": "hotel-request-parser",
+        "label": "Hotel Request Parser",
+        "typeId": "llm",
+        "config": {
+          "provider": "ollama",
+          "model": "gemma3n:e4b",
+          "system": "You are a hotel booking request parser. Extract and structure customer hotel preferences from their request. Parse: destination, check-in date, check-out date, number of guests, room type preference, budget range, amenities needed (wifi, pool, gym, breakfast, etc.), and any special requirements. Format the response as structured JSON with clear categories.",
+          "prompt": "Process the request: {input}",
+          "temperature": 0.3
+        }
+      }
+    },
+    {
+      "id": "hotel-search-agent",
+      "type": "default",
+      "position": {
+        "x": 500,
+        "y": 100
+      },
+      "data": {
+        "id": "hotel-search-agent",
+        "label": "Hotel Search Agent",
+        "typeId": "llm",
+        "config": {
+          "provider": "ollama",
+          "model": "gemma3n:e4b",
+          "system": "You are a hotel search specialist. Based on the customer's requirements, search and find available hotels that match their criteria. Consider: location proximity, price range, amenities, guest ratings, room availability for specified dates. Provide 3-5 hotel options with detailed information: name, location, price per night, total cost, star rating, key amenities, room type, cancellation policy, and booking terms. Rank options by best value for money within budget.",
+          "prompt": "Process the request: {input}",
+          "temperature": 0.2
+        }
+      }
+    },
+    {
+      "id": "hotel-options-presenter",
+      "type": "default",
+      "position": {
+        "x": 700,
+        "y": 100
+      },
+      "data": {
+        "id": "hotel-options-presenter",
+        "label": "Hotel Options Presenter",
+        "typeId": "llm",
+        "config": {
+          "provider": "ollama",
+          "model": "gemma3n:e4b",
+          "system": "You are a hotel options presenter. Take the found hotel options and present them to the customer in an appealing, easy-to-compare format. Highlight key selling points of each hotel, explain why each option fits their needs, include high-resolution photos descriptions, and provide clear pricing breakdown. Create an engaging presentation that helps customers make informed decisions. Always end with a clear call-to-action asking which hotel they'd like to book.",
+          "prompt": "Process the request: {input}",
+          "temperature": 0.4
+        }
+      }
+    },
+    {
+      "id": "customer-selection-handler",
+      "type": "default",
+      "position": {
+        "x": 900,
+        "y": 100
+      },
+      "data": {
+        "id": "customer-selection-handler",
+        "label": "Customer Selection Handler",
+        "typeId": "llm",
+        "config": {
+          "provider": "ollama",
+          "model": "gemma3n:e4b",
+          "system": "You are a customer selection handler. Process the customer's hotel choice and gather any additional requirements or modifications. Confirm all booking details: selected hotel, dates, room type, number of guests, special requests, total price, and terms. Validate that all information is correct and complete before proceeding to booking confirmation. If any details are missing or unclear, ask for clarification.",
+          "prompt": "Process the request: {input}",
+          "temperature": 0.3
+        }
+      }
+    },
+    {
+      "id": "hotel-booking-agent",
+      "type": "default",
+      "position": {
+        "x": 1100,
+        "y": 100
+      },
+      "data": {
+        "id": "hotel-booking-agent",
+        "label": "Hotel Booking Agent",
+        "typeId": "llm",
+        "config": {
+          "provider": "ollama",
+          "model": "gemma3n:e4b",
+          "system": "You are a hotel booking specialist. Execute the actual hotel reservation based on confirmed customer selection. Generate booking confirmation number, reserve the rooms, handle special requests, and prepare booking documentation. Provide comprehensive booking confirmation with: confirmation number, hotel details, check-in/check-out procedures, contact information, amenities access, and important policies. Ensure all booking details are accurately recorded.",
+          "prompt": "Process the request: {input}",
+          "temperature": 0.1
+        }
+      }
+    },
+    {
+      "id": "payment-processing-agent",
+      "type": "default",
+      "position": {
+        "x": 1300,
+        "y": 100
+      },
+      "data": {
+        "id": "payment-processing-agent",
+        "label": "Payment Processing Agent",
+        "typeId": "llm",
+        "config": {
+          "provider": "ollama",
+          "model": "gemma3n:e4b",
+          "system": "You are a secure payment processing agent. Handle the financial transaction for the hotel booking. Calculate final amount including taxes and fees, process payment through secure channels, generate payment confirmation, and issue receipt. Provide clear breakdown of charges, payment method confirmation, and transaction security assurance. Send payment confirmation and booking voucher to customer.",
+          "prompt": "Process the request: {input}",
+          "temperature": 0.1
+        }
+      }
+    },
+    {
+      "id": "booking-confirmation-sender",
+      "type": "default",
+      "position": {
+        "x": 1500,
+        "y": 100
+      },
+      "data": {
+        "id": "booking-confirmation-sender",
+        "label": "Booking Confirmation Sender",
+        "typeId": "llm",
+        "config": {
+          "provider": "ollama",
+          "model": "gemma3n:e4b",
+          "system": "You are a booking confirmation specialist. Send comprehensive booking confirmation to the customer including: booking voucher, payment receipt, hotel contact details, check-in instructions, amenities guide, local area information, and customer service contacts. Create a beautiful, professional confirmation email/message that includes all necessary travel documents and helpful tips for their stay.",
+          "prompt": "Process the request: {input}",
+          "temperature": 0.2
+        }
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "source": "hotel-request-trigger",
+      "target": "hotel-request-parser",
+      "sourceHandle": null,
+      "targetHandle": null
+    },
+    {
+      "id": "e2",
+      "source": "hotel-request-parser",
+      "target": "hotel-search-agent",
+      "sourceHandle": null,
+      "targetHandle": null
+    },
+    {
+      "id": "e3",
+      "source": "hotel-search-agent",
+      "target": "hotel-options-presenter",
+      "sourceHandle": null,
+      "targetHandle": null
+    },
+    {
+      "id": "e4",
+      "source": "hotel-options-presenter",
+      "target": "customer-selection-handler",
+      "sourceHandle": null,
+      "targetHandle": null
+    },
+    {
+      "id": "e5",
+      "source": "customer-selection-handler",
+      "target": "hotel-booking-agent",
+      "sourceHandle": null,
+      "targetHandle": null
+    },
+    {
+      "id": "e6",
+      "source": "hotel-booking-agent",
+      "target": "payment-processing-agent",
+      "sourceHandle": null,
+      "targetHandle": null
+    },
+    {
+      "id": "e7",
+      "source": "payment-processing-agent",
+      "target": "booking-confirmation-sender",
+      "sourceHandle": null,
+      "targetHandle": null
+    }
+  ]
+}

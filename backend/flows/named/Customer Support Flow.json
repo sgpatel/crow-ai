@@ -1,0 +1,60 @@
+{
+  "name": "Customer Support Flow",
+  "description": "AI-powered support workflow with multi-step processing",
+  "nodes": [
+    {
+      "id": "trigger-1",
+      "type": "input",
+      "position": {
+        "x": 100.0,
+        "y": 100.0
+      },
+      "data": {
+        "id": "trigger-1",
+        "label": "Request Handler",
+        "type": null,
+        "typeId": "trigger",
+        "emoji": null,
+        "flowName": "default",
+        "config": {
+          "triggerType": "manual",
+          "description": "Handles incoming user requests"
+        }
+      }
+    },
+    {
+      "id": "llm-confirmation-sender",
+      "type": "default",
+      "position": {
+        "x": 300.0,
+        "y": 100.0
+      },
+      "data": {
+        "id": "llm-confirmation-sender",
+        "label": "Confirmation Sender",
+        "type": null,
+        "typeId": "llm",
+        "emoji": null,
+        "flowName": "default",
+        "config": {
+          "provider": "ollama",
+          "model": "gemma3n:e4b",
+          "system": "You are a confirmation specialist. Send comprehensive confirmations with all necessary details.",
+          "prompt": "Send confirmation for: {llm-payment-processor}\n\nCreate detailed confirmation with all important information.",
+          "temperature": 0.2
+        }
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "source": "trigger-1",
+      "target": "llm-confirmation-sender",
+      "label": null,
+      "sourceHandle": null,
+      "targetHandle": null,
+      "data": {}
+    }
+  ]
+}
