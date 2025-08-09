@@ -1,122 +1,103 @@
 {
-  "name": "E-commerce Shopping Flow",
+  "name": "default",
   "description": null,
   "nodes": [
     {
-      "id": "trigger-1",
-      "type": "input",
+      "id": "p1a5pao1",
+      "type": "agent",
       "position": {
-        "x": 100.0,
-        "y": 100.0
+        "x": 625.8345769964953,
+        "y": 132.74820883848426
       },
       "data": {
-        "id": "trigger-1",
-        "label": "Request Handler",
-        "type": null,
+        "id": "p1a5pao1",
+        "label": "Trigger",
+        "type": "Trigger",
         "typeId": "trigger",
-        "emoji": null,
+        "emoji": "🟢",
+        "flowName": "default",
+        "config": {}
+      }
+    },
+    {
+      "id": "1bbyt5v8",
+      "type": "agent",
+      "position": {
+        "x": 907.7512887905169,
+        "y": 130.4530000233245
+      },
+      "data": {
+        "id": "1bbyt5v8",
+        "label": "Condition",
+        "type": "Condition",
+        "typeId": "condition",
+        "emoji": "⚖️",
+        "flowName": "default",
+        "config": {}
+      }
+    },
+    {
+      "id": "ukx2pyaq",
+      "type": "agent",
+      "position": {
+        "x": 1182.173471360753,
+        "y": 68.356847253964
+      },
+      "data": {
+        "id": "ukx2pyaq",
+        "label": "HTTP",
+        "type": "HTTP",
+        "typeId": "http",
+        "emoji": "🌐",
         "flowName": "default",
         "config": {
-          "triggerType": "manual",
-          "description": "Handles incoming user requests"
+          "prompt": "Perform external API call and capture concise normalized response summary."
         }
       }
     },
     {
-      "id": "llm-search-agent",
-      "type": "default",
+      "id": "mzpsl4i0",
+      "type": "agent",
       "position": {
-        "x": 300.0,
-        "y": 100.0
+        "x": 1165.0997091062359,
+        "y": 240.0125649621046
       },
       "data": {
-        "id": "llm-search-agent",
-        "label": "Search Agent",
-        "type": null,
+        "id": "mzpsl4i0",
+        "label": "LLM",
+        "type": "LLM",
         "typeId": "llm",
-        "emoji": null,
+        "emoji": "🧠",
         "flowName": "default",
-        "config": {
-          "provider": "ollama",
-          "model": "gemma3n:e4b",
-          "system": "You are a search specialist for ecommerce domain. Find relevant options based on user criteria.",
-          "prompt": "Search for options based on: {llm-request-parser}\n\nProvide relevant results with details.",
-          "temperature": 0.3
-        }
-      }
-    },
-    {
-      "id": "llm-options-presenter",
-      "type": "default",
-      "position": {
-        "x": 500.0,
-        "y": 100.0
-      },
-      "data": {
-        "id": "llm-options-presenter",
-        "label": "Options Presenter",
-        "type": null,
-        "typeId": "llm",
-        "emoji": null,
-        "flowName": "default",
-        "config": {
-          "provider": "ollama",
-          "model": "gemma3n:e4b",
-          "system": "You are an options presenter. Present choices to users in an appealing, easy-to-compare format.",
-          "prompt": "Present these options to the user: {llm-search-agent}\n\nMake it engaging and easy to compare.",
-          "temperature": 0.4
-        }
-      }
-    },
-    {
-      "id": "llm-confirmation-sender",
-      "type": "default",
-      "position": {
-        "x": 700.0,
-        "y": 100.0
-      },
-      "data": {
-        "id": "llm-confirmation-sender",
-        "label": "Confirmation Sender",
-        "type": null,
-        "typeId": "llm",
-        "emoji": null,
-        "flowName": "default",
-        "config": {
-          "provider": "ollama",
-          "model": "gemma3n:e4b",
-          "system": "You are a confirmation specialist. Send comprehensive confirmations with all necessary details.",
-          "prompt": "Send confirmation for: {llm-payment-processor}\n\nCreate detailed confirmation with all important information.",
-          "temperature": 0.2
-        }
+        "config": {}
       }
     }
   ],
   "edges": [
     {
-      "id": "e1",
-      "source": "trigger-1",
-      "target": "llm-search-agent",
+      "id": "p1a5pao1-out>1bbyt5v8",
+      "source": "p1a5pao1",
+      "target": "1bbyt5v8",
       "label": null,
       "sourceHandle": null,
       "targetHandle": null,
       "data": {}
     },
     {
-      "id": "e2",
-      "source": "llm-search-agent",
-      "target": "llm-options-presenter",
+      "id": "1bbyt5v8-true>ukx2pyaq",
+      "source": "1bbyt5v8",
+      "target": "ukx2pyaq",
       "label": null,
-      "sourceHandle": null,
+      "sourceHandle": "true",
       "targetHandle": null,
       "data": {}
     },
     {
-      "id": "e3",
-      "source": "llm-options-presenter",
-      "target": "llm-confirmation-sender",
+      "id": "1bbyt5v8-false>mzpsl4i0",
+      "source": "1bbyt5v8",
+      "target": "mzpsl4i0",
       "label": null,
-      "sourceHandle": null,
+      "sourceHandle": "false",
       "targetHandle": null,
       "data": {}
     }
